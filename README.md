@@ -78,6 +78,29 @@ cd frontend && npm run typecheck && npm run build
 CI (`.github/workflows/ci.yml`) runs all of the above plus a debug Tauri build on
 `windows-latest` and `ubuntu-latest`.
 
+## Strict network test (Windows, needs an Administrator PowerShell)
+
+Proves the app needs no internet. It blocks all outbound traffic for the app's programs with
+Windows Firewall rules, launches the built app, records every connection attempt, checks the app
+still works, then removes the rules (even on Ctrl+C or failure). Loopback is never filtered, so the
+frontend-to-backend channel keeps working.
+
+`powershell
+# one-time: build the debug app (embeds the UI; no dev server needed)
+npx tauri build --debug --no-bundle
+
+# then, in an ADMINISTRATOR PowerShell from the repository root:
+powershell -ExecutionPolicy Bypass -File scripts\strict-network-test.ps1                 # our programs only
+powershell -ExecutionPolicy Bypass -File scripts\strict-network-test.ps1 -BlockWebView2  # also the Edge WebView2 runtime
+`
+
+-BlockWebView2 also cuts internet for every other WebView2 app on the PC (Teams, Outlook, vendor
+tools) for about two minutes. Without it, the Microsoft runtime's own connections (see
+docs/decisions.md) will be reported as expected. A pass means no connection reached
+**Established** state to a non-loopback address and the app still started and showed a healthy backend.
+If a run is interrupted, remove leftovers with:
+Get-NetFirewallRule -DisplayName 'KPI-StrictNetTest*' | Remove-NetFirewallRule.
+
 ## Troubleshooting
 
 | Symptom | Fix |
