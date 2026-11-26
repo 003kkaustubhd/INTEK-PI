@@ -123,3 +123,18 @@ Date opened: 2026-11-26 (M0) · Owner: project maintainers · Rule: shipped code
 |---|---|---|
 | _pending_ | F1: PyMuPDF replacement | owner |
 | _pending_ | F2: PyInstaller accepted as build tool | owner |
+
+## 6. Added during M1 (test and tooling only; not shipped to users)
+
+| Component | Use | License | Verified | Note |
+|---|---|---|---|---|
+| pytest | Backend tests | MIT | Know | Not on the GEMINI.md list; test-only, flagged to owner |
+| httpx | FastAPI TestClient dependency | BSD-3-Clause | Know | Test-only. Starlette warns it is deprecated in favour of httpx2: revisit |
+| vitest, jsdom | Frontend tests | MIT | Know | Test-only, flagged to owner |
+| @testing-library/react, jest-dom, user-event | Frontend tests | MIT | Know | Test-only |
+| @radix-ui/react-alert-dialog, @radix-ui/react-slot | shadcn-style confirmation dialog and Button | MIT | Know | Part of the shadcn/ui stack |
+| class-variance-authority, clsx, tailwind-merge | shadcn-style styling helpers | Apache-2.0 / MIT / MIT | Know | Part of the shadcn/ui stack |
+| @tailwindcss/vite | Tailwind v4 Vite plugin | MIT | Know | |
+| getrandom (Rust) | OS random source for the per-launch token | MIT or Apache-2.0 | Know | Only direct Rust dependency added beyond Tauri, serde, serde_json |
+| opentelemetry-api (Python, transitive) | Pulled in by a FastAPI dependency | Apache-2.0 | Know | Verify it makes no network calls (no exporter configured); check with pip-licenses at M1 close |
+| Microsoft Edge WebView2 runtime | Windows webview | Microsoft proprietary | Doc | See flag F4 and the network finding in README |

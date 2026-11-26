@@ -27,3 +27,7 @@ Owner decision: build and run the product at **zero cost** for now. Paid items a
 
 ## Status
 M0 complete. M1 started on owner instruction ("start from the clean scaffold").
+
+## 2026-11-26: M1 findings that need an owner decision
+- **WebView2 phones Microsoft.** With Chromium update, sync and background-networking flags disabled and a dead proxy set, the Windows WebView2 *browser process* still holds two HTTPS connections to a Microsoft-owned address (40.104.x.x:443, different address each run). Chromium's own network log shows the page never makes external requests (only localhost:1420, 127.0.0.1:<backend>, ipc.localhost), so this traffic is made by the runtime outside the page's network stack. Destination service not identified. The Rust shell and Python backend make no external connections. Decision needed: see the M1 report.
+- Closing the window could not be automated from the tooling session (no access to the interactive desktop). The shutdown mechanism is covered by an automated process-level test instead.
