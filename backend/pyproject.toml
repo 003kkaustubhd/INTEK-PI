@@ -1,0 +1,21 @@
+[project]
+name = "kpi-intelligence-backend"
+version = "0.1.0"
+description = "KPI Intelligence local backend (FastAPI sidecar)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "pydantic",
+    "sqlalchemy",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "httpx",  # required by FastAPI's TestClient
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

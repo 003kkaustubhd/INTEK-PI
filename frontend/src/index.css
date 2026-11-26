@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: oklch(0.99 0 0);
+  --foreground: oklch(0.2 0.01 270);
+  --card: oklch(1 0 0);
+  --muted: oklch(0.96 0.005 270);
+  --muted-foreground: oklch(0.5 0.02 270);
+  --border: oklch(0.91 0.01 270);
+  --primary: oklch(0.51 0.23 277);
+  --primary-foreground: oklch(0.98 0 0);
+  --destructive: oklch(0.58 0.22 27);
+  --success: oklch(0.55 0.15 150);
+  --warning: oklch(0.6 0.15 70);
+  --sidebar: oklch(0.975 0.004 270);
+}
+
+.dark {
+  --background: oklch(0.17 0.01 270);
+  --foreground: oklch(0.96 0 0);
+  --card: oklch(0.2 0.012 270);
+  --muted: oklch(0.25 0.012 270);
+  --muted-foreground: oklch(0.7 0.02 270);
+  --border: oklch(0.3 0.015 270);
+  --primary: oklch(0.65 0.2 277);
+  --primary-foreground: oklch(0.15 0.01 270);
+  --destructive: oklch(0.65 0.2 27);
+  --success: oklch(0.72 0.15 150);
+  --warning: oklch(0.8 0.15 80);
+  --sidebar: oklch(0.15 0.01 270);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-sidebar: var(--sidebar);
+  /* System fonts only: nothing is fetched from a CDN. */
+  --font-sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}

@@ -1,0 +1,52 @@
+"""Data for the Overview page. Counters are real values from the database: until the import
+and processing milestones exist they are genuinely zero, so nothing here is invented."""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from fastapi import APIRouter, Request
+from pydantic import BaseModel
+from sqlalchemy import select
+
+from app.core.app_settings import load_settings
+from app.database.models import ActivityLog
+
+router = APIRouter()
+
+
+class Counters(BaseModel):
+    emails_imported: int = 0  # M6B
+    files_imported: int = 0  # M2
+    documents_processed: int = 0  # M2/M3
+    reports_generated: int = 0  # M4
+    scheduled_jobs: int = 0  # M7
+
+
+class ActivityItem(BaseModel):
+    ts: str
+    kind: str
+    message: str
+
+
+class GmailStatus(BaseModel):
+    status: Literal["not_configured", "connected", "needs_reauth"] = "not_configured"
+
+
+class OverviewResponse(BaseModel):
+    counters: Counters
+    gmail: GmailStatus
+    offline_mode: bool
+    recent_activity: list[ActivityItem]
+
+
+@router.get("/overview", response_model=OverviewResponse)
+def overview(request: Request) -> OverviewResponse:
+    with request.app.state.session_factory() as session:
+        rows = session.scalars(select(ActivityLog).order_by(ActivityLog.id.desc()).limit(10)).all()
+        return OverviewResponse(
+            counters=Counters(),
+            gmail=GmailStatus(),
+            offline_mode=load_settings(session).offline_mode,
+            recent_activity=[ActivityItem(ts=r.ts, kind=r.kind, message=r.message) for r in rows],
+        )

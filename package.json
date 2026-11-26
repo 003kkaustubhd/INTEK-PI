@@ -1,0 +1,14 @@
+{
+  "name": "kpi-intelligence",
+  "private": true,
+  "version": "0.1.0",
+  "description": "KPI Intelligence monorepo root: runs the Tauri shell. UI lives in frontend/.",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build:ui": "npm --prefix frontend run build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}
