@@ -1,0 +1,125 @@
+# Dependency and License Register
+
+Date opened: 2026-11-26 (M0) · Owner: project maintainers · Rule: shipped code must be MIT, Apache-2.0 or BSD (or similarly permissive: ISC, PSF, public domain). GPL, AGPL, SSPL and source-available licenses are flagged and need owner approval.
+
+**Verification column:** `API` = license read from the GitHub API on 2026-11-26 · `Doc` = read on the project's official page, fetched 2026-11-26 · `Know` = from general knowledge, **not yet verified**. Every `Know` row must be confirmed by a license scanner at M1 (`pip-licenses`, `license-checker`, `cargo-deny` or equivalent) once lockfiles exist. **Versions are not pinned yet:** they are recorded when lockfiles are created in M1.
+
+## Status key
+✅ permissive, approved on the stack · ⚠️ needs a decision or action · ⛔ conflicts with the license rule · ⏳ deferred, not adopted yet · 🅿️ proposed addition, **not approved**
+
+## 1. Flagged items (read first)
+
+| # | Item | License | Problem | Proposed action |
+|---|---|---|---|---|
+| F1 | **PyMuPDF** (listed in `GEMINI.md` for M2) | **AGPL-3.0**, or commercial from Artifex (API, Doc) | ⛔ Copyleft network license, incompatible with a closed commercial product unless a commercial license is bought | Do not adopt. Use pdfplumber (MIT) and, if page rendering is needed for OCR, pypdfium2 (verify), or buy an Artifex license. **Owner decision** |
+| F2 | **PyInstaller** (M9 packaging) | GPL-2.0 **with exception** permitting commercial bundles; some files Apache-2.0 (Doc) | ⚠️ GPL-family, but bundled output can carry any license and needs no attribution | Accept as a build-time tool only; never modify and redistribute it. Owner to confirm acceptance |
+| F3 | **WebKitGTK** (Tauri's Linux webview) | LGPL-2.1+ / related (Know) | ⚠️ A system library on DEB installs. If an **AppImage** bundles it, LGPL notice and relinking obligations apply | Resolve in M9; keep it dynamically linked and ship notices |
+| F4 | **WebView2 runtime** (Tauri on Windows) | Microsoft proprietary redistributable (Know) | ⚠️ Not open source; permitted for redistribution under Microsoft terms | Confirm bootstrapper terms in M9 |
+| F5 | **Archived upstream repos:** `google-auth-library-python-oauthlib`, `python-bigquery` | Apache-2.0 (API) | ⚠️ GitHub repos archived (2026-02-24 and 2026-03-06); probably relocated, **not verified** | Check PyPI and the new home before M6B and M8A; plan a fallback |
+| F6 | **Metabase** and **Grafana** (BI tools surveyed, not dependencies) | AGPL (Doc) | ⛔ if bundled or modified | Never bundle; handoff by file only |
+| F7 | **Tableau Hyper API** (if built later) | Proprietary Salesforce terms (Doc: "© Salesforce") | ⚠️ Not open source; redistribution terms unchecked | Review terms before any bundling |
+| F8 | **Tesseract language data** and **Windows Tesseract binary** | Tesseract: Apache-2.0 (API); trained data and third-party Windows builds have their own notices (Know) | ⚠️ Bundling strategy still open | Decide at M2; record exact source and hash of every shipped binary |
+| F9 | `keyring` | API returned no license field; PyPI says MIT (Know) | ⚠️ Confirm the license text | Verify at M1 |
+| F10 | Ghostscript (if Camelot is ever used) | AGPL / commercial (Know) | ⛔ if shipped | Camelot not adopted |
+
+## 2. Application stack from `GEMINI.md`
+
+### Desktop shell
+| Component | Role | License | Verified | Status |
+|---|---|---|---|---|
+| Tauri 2 (`tauri-apps/tauri`) | Desktop shell | Apache-2.0 (project is Apache-2.0 or MIT) | API | ✅ |
+| `tauri-plugin-shell` | Spawn/manage the sidecar | Apache-2.0 | API | ✅ |
+| Rust toolchain and crates | Tauri's dependency tree | MIT / Apache-2.0 mostly | Know | ⚠️ run `cargo-deny` at M1 |
+| `create-tauri-app` | Project scaffold (build-time) | Apache-2.0 | API | ✅ |
+
+### Frontend (npm)
+| Component | Role | License | Verified | Status |
+|---|---|---|---|---|
+| React | UI | MIT | Know | ✅ |
+| TypeScript | Language | Apache-2.0 | Know | ✅ |
+| Vite | Build | MIT | Know | ✅ |
+| Tailwind CSS | Styling | MIT | Know | ✅ |
+| shadcn/ui | Component source (copied into repo) | MIT | API | ✅ |
+| Radix UI (via shadcn) | Primitives | MIT | Know | ✅ |
+| Lucide | Icons | ISC | Know | ✅ |
+| Zustand | State | MIT | Know | ✅ |
+| React Router | Routing | MIT | Know | ✅ |
+| TanStack Query | Data fetching | MIT | API | ✅ |
+| Zod | Validation | MIT | Know | ✅ |
+| Plotly.js (minimal dist bundle) | Charts | MIT | API | ✅ |
+| Fonts | Must be bundled (no CDN) | e.g. Inter: SIL OFL 1.1 (Know) | Know | ⚠️ pick fonts and record license |
+
+### Backend (Python 3.12, uv)
+| Component | Role | License | Verified | Status |
+|---|---|---|---|---|
+| Python 3.12 | Runtime | PSF License | Know | ✅ |
+| FastAPI | API | MIT | API | ✅ |
+| Uvicorn | ASGI server | BSD-3-Clause | Know | ✅ |
+| Pydantic | Models | MIT | API | ✅ |
+| SQLAlchemy | ORM | MIT | API | ✅ |
+| SQLite (stdlib `sqlite3`) | Database | Public domain | Know | ✅ |
+| Pandas | Data | BSD-3-Clause | API | ✅ |
+| NumPy | Data | BSD-3-Clause | Know | ✅ |
+| uv | Package manager (dev tool) | Apache-2.0 or MIT | Know | ✅ |
+
+### Documents (M2)
+| Component | Role | License | Verified | Status |
+|---|---|---|---|---|
+| ~~PyMuPDF~~ | PDF | **AGPL-3.0** | API, Doc | ⛔ see F1 |
+| python-docx | DOCX | MIT | API | ✅ |
+| openpyxl | XLSX read/write | MIT | Know | ✅ |
+| python-calamine | Fast XLSX/XLS read | MIT | API | ✅ |
+| Tesseract OCR (system binary) | OCR | Apache-2.0 | API | ⚠️ F8 |
+| pdfplumber | PDF text/tables (replaces PyMuPDF) | MIT | API | 🅿️ proposed |
+| pypdfium2 | PDF page rendering | Apache-2.0 / BSD-3 | Know | 🅿️ proposed, verify |
+| pytesseract | OCR wrapper | Apache-2.0 | API | 🅿️ proposed |
+
+### Later milestones
+| Component | Milestone | License | Verified | Status |
+|---|---|---|---|---|
+| watchdog | M6A | Apache-2.0 | API | ✅ |
+| google-api-python-client | M6B, M8A | Apache-2.0 | API | ✅ |
+| google-auth | M6B, M8A | Apache-2.0 | Know | ✅ |
+| google-auth-oauthlib | M6B | Apache-2.0 | API (repo archived) | ⚠️ F5 |
+| google-cloud-bigquery | M8A | Apache-2.0 | API (repo archived) | ⚠️ F5 |
+| keyring | M6B (credential manager) | MIT | Know | ⚠️ F9 |
+| APScheduler 3.x | M7 | MIT | API | ✅ (confirm 3.x maintenance) |
+| PyInstaller | M9 | GPL-2.0 + exception | Doc | ⚠️ F2 |
+| Tauri bundler / GitHub Actions | M9 | Apache-2.0 / n.a. | API | ✅ |
+
+### Deferred (not adopted)
+| Component | License | Verified | Status |
+|---|---|---|---|
+| DuckDB | MIT | API | ⏳ |
+| SQLGlot | MIT | API | ⏳ |
+| pyarrow (Apache Arrow) | Apache-2.0 | API | ⏳ only if Parquet approved |
+
+### Candidates proposed in M0, not yet approved
+| Component | Use | License | Verified |
+|---|---|---|---|
+| XlsxWriter | Formatted Excel reports (M4) | BSD-2-Clause | API |
+| RapidOCR | OCR fallback without a system binary | Apache-2.0 | API (model license unchecked) |
+| loguru | Logging (stdlib `logging` suffices) | MIT | API |
+| SQLModel | Only if forking the fudanglp template (not recommended) | MIT | API |
+
+## 3. Reference projects consulted (no code copied yet)
+
+| Project | License | Use |
+|---|---|---|
+| fudanglp/tauri-fastapi-full-stack-template | MIT | Reading reference for sidecar and PyInstaller wiring. If any file is copied, keep its copyright notice and add it here |
+| fastapi/full-stack-fastapi-template (upstream of the above) | MIT (Know) | Same |
+| dieharders/example-tauri-v2-python-server-sidecar | Apache-2.0 | Reading reference for sidecar and GitHub Actions. If copied, retain license and NOTICE |
+| AlanSynn/vue-tauri-fastapi-sidecar-template | Apache-2.0 | Not used |
+| guilhermeprokisch/tauri-fastapi-react-app | **none declared** | **Must not be copied** (all rights reserved) |
+
+## 4. Process
+1. Every dependency added gets a row here **in the same commit** that adds it: name, version, license, source URL of the license check, and role.
+2. At M1, generate machine-readable reports from the lockfiles (`pip-licenses`, `license-checker`, `cargo-deny`) and reconcile every `Know` row.
+3. Re-run before each release (M9) and ship a third-party notices file in the installer.
+4. Flag GPL/AGPL/SSPL/source-available/no-license and wait for owner approval; the choice and date go in a "Decisions" section here.
+
+## 5. Decisions log
+| Date | Decision | By |
+|---|---|---|
+| _pending_ | F1: PyMuPDF replacement | owner |
+| _pending_ | F2: PyInstaller accepted as build tool | owner |

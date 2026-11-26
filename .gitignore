@@ -1,0 +1,44 @@
+# Dependencies and build output
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+target/
+dist/
+build/
+*.spec.bak
+
+# Secrets and credentials (never commit)
+.env
+.env.*
+*.pem
+*.key
+client_secret*.json
+credentials.json
+token*.json
+
+# Real or private data and reports
+*.sqlite
+*.sqlite3
+*.db
+data/
+app-data/
+reports/output/
+resources/private/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Agent scratch
+scratch/
+
+# Local run artifacts
+.tauri-dev.log
+*.log
+.data/
+frontend/dist/
+.pytest_cache/
+.ruff_cache/
