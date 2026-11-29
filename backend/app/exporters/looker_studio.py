@@ -4,6 +4,7 @@ verified Looker Studio Linking API URL (https://developers.google.com/looker-stu
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
@@ -153,7 +154,7 @@ class LookerStudioDestination(ExportDestination):
             backend=backend,
             remote_id=res.remote_id,
             report_name=str(config.get("report_name") or config.get("spreadsheet_title") or "INTEK-PI KPI Report"),
-            template_report_id=config.get("template_report_id"),
+            template_report_id=config.get("template_report_id") or os.environ.get("INTEK_LOOKER_TEMPLATE_ID"),
         )
         return ExportResult(
             destination_id=self.meta.id,

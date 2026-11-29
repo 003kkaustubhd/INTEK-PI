@@ -21,7 +21,11 @@ from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
 
 from app.core.network import check_egress
-from app.integrations.gmail.credentials import SecretBackend, validate_client_config
+from app.integrations.gmail.credentials import (
+    SecretBackend,
+    load_bundled_google_client_config,
+    validate_client_config,
+)
 
 log = logging.getLogger("kpi.exporters.auth")
 
@@ -75,7 +79,7 @@ class GoogleExportCredentialStore:
         return clean
 
     def load_client_config(self) -> dict[str, Any] | None:
-        return self._get_json(KEY_CLIENT_CONFIG)
+        return self._get_json(KEY_CLIENT_CONFIG) or load_bundled_google_client_config()
 
     def save_token_bundle(self, creds: Credentials, *, account_email: str | None = None) -> None:
         bundle = {

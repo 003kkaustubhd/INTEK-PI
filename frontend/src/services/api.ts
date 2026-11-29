@@ -274,7 +274,7 @@ export const saveReportTemplate = (body: {
   include_bom?: boolean;
 }) => apiFetch("/reports/templates", ReportTemplateSchema, { method: "POST", body });
 export const deleteReportTemplate = (id: number) => apiFetch(`/reports/templates/${id}`, z.undefined(), { method: "DELETE" });
-export const generateReport = (body: { format: "xlsx" | "csv" | "pdf"; template_id?: number; utf8_bom?: boolean }) =>
+export const generateReport = (body: { format: "xlsx" | "csv" | "pdf" | "html"; template_id?: number; utf8_bom?: boolean }) =>
   apiFetch("/reports/generate", ReportHistorySchema, { method: "POST", body });
 export const fetchReportHistory = () => apiFetch("/reports/history", z.array(ReportHistorySchema));
 export const deleteReportHistory = (id: number) => apiFetch(`/reports/history/${id}`, z.undefined(), { method: "DELETE" });

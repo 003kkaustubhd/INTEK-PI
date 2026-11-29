@@ -225,9 +225,9 @@ export function IntegrationsPage() {
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setShowGoogleSetup((v) => !v)}>
+            <Button variant="ghost" size="sm" onClick={() => setShowGoogleSetup((v) => !v)}>
               <KeyRound className="h-3.5 w-3.5" />
-              {gStatus?.has_client_config ? "Update OAuth client" : "Configure OAuth client"}
+              {gStatus?.has_client_config ? "Advanced: Custom OAuth JSON" : "Configure OAuth client"}
             </Button>
             {!gStatus?.connected ? (
               <Button
@@ -236,7 +236,7 @@ export function IntegrationsPage() {
                 disabled={!gStatus?.has_client_config || gStatus?.offline_mode || connectGoogle.isPending}
               >
                 <Link2 className="h-3.5 w-3.5" />
-                Connect Google Exports
+                Sign in with Google
               </Button>
             ) : (
               <ConfirmDialog

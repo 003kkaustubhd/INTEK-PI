@@ -77,3 +77,33 @@ pub fn open_external_url(url: String) -> Result<(), String> {
     }
     Ok(())
 }
+
+/// Open a generated report file (.html, .pdf, .xlsx, .csv) in the user's default browser/viewer.
+/// Strictly restricted to files inside the app's own `reports/` directory.
+#[tauri::command]
+pub fn open_report_file(path: String, dir: State<'_, DataDir>) -> Result<(), String> {
+    let reports_root = dir.0.join("reports").canonicalize().map_err(|_| "Reports directory does not exist yet.".to_string())?;
+    let target = PathBuf::from(&path).canonicalize().map_err(|_| "Report file not found on disk.".to_string())?;
+    if !target.starts_with(&reports_root) || !target.is_file() {
+        return Err("Refused: path is outside the app's reports directory.".to_string());
+    }
+    let ext = target.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+    if !matches!(ext.as_str(), "html" | "pdf" | "xlsx" | "csv") {
+        return Err("Refused: only report files (.html, .pdf, .xlsx, .csv) can be opened.".to_string());
+    }
+    #[cfg(target_os = "windows")]
+    {
+        Command::new("rundll32")
+            .args(["url.dll,FileProtocolHandler", &target.to_string_lossy()])
+            .spawn()
+            .map_err(|e| format!("Could not open report: {e}"))?;
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Command::new("xdg-open")
+            .arg(&target)
+            .spawn()
+            .map_err(|e| format!("Could not open report: {e}"))?;
+    }
+    Ok(())
+}

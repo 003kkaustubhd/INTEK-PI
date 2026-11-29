@@ -246,12 +246,12 @@ export function EmailManagerPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               size="sm"
               onClick={() => setShowClientSetup((v) => !v)}
             >
               <KeyRound className="h-3.5 w-3.5" />
-              {st?.has_client_config ? "Update OAuth client" : "Configure OAuth client"}
+              {st?.has_client_config ? "Advanced: Custom OAuth JSON" : "Configure OAuth client"}
             </Button>
             {!isConnected ? (
               <Button
@@ -261,7 +261,7 @@ export function EmailManagerPage() {
                 disabled={!st?.has_client_config || isOffline || connect.isPending}
               >
                 <Link2 className="h-3.5 w-3.5" />
-                {connect.isPending ? "Waiting for browser…" : st?.status === "needs_reauth" ? "Reconnect Gmail" : "Connect Gmail"}
+                {connect.isPending ? "Waiting for browser…" : st?.status === "needs_reauth" ? "Reconnect Google" : "Sign in with Google"}
               </Button>
             ) : (
               <ConfirmDialog

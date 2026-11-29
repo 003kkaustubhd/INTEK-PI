@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileSpreadsheet, FileText, FolderOpen, Plus, Table, Trash2 } from "lucide-react";
+import { ExternalLink, FileCode2, FileSpreadsheet, FileText, FolderOpen, Plus, Table, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/common/Button";
 import { Card, CardTitle } from "@/components/common/Card";
@@ -15,7 +15,7 @@ import {
   saveReportTemplate,
   type ReportHistory,
 } from "@/services/api";
-import { isTauri, openReportFolder } from "@/services/backend";
+import { isTauri, openReportFile, openReportFolder } from "@/services/backend";
 import { toast } from "@/stores/toastStore";
 
 const ALL_SHEETS = [
@@ -146,6 +146,9 @@ export function ReportsPage() {
           <Button variant="outline" disabled={gen.isPending} onClick={() => gen.mutate({ format: "pdf", template_id: templateId })}>
             <FileText className="h-4 w-4" aria-hidden /> Generate PDF summary
           </Button>
+          <Button variant="outline" disabled={gen.isPending} onClick={() => gen.mutate({ format: "html", template_id: templateId })}>
+            <FileCode2 className="h-4 w-4" aria-hidden /> Generate Interactive HTML
+          </Button>
           <ExportToDropdown />
         </div>
       </Card>
@@ -179,6 +182,21 @@ export function ReportsPage() {
                   </span>
                 </button>
                 <StatusPill tone="neutral">{r.format.toUpperCase()}</StatusPill>
+                {r.format !== "csv" && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!isTauri()}
+                    onClick={() =>
+                      void openReportFile(r.output_path).catch((e: Error) =>
+                        toast.error("Could not open report", e.message),
+                      )
+                    }
+                    aria-label={`Open ${r.title}`}
+                  >
+                    <ExternalLink className="h-4 w-4" aria-hidden /> Open
+                  </Button>
+                )}
                 <Button
                   variant="outline"
                   size="sm"

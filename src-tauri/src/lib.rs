@@ -25,7 +25,8 @@ pub fn run() {
             commands::get_backend_info,
             commands::restart_backend,
             commands::open_report_folder,
-            commands::open_external_url
+            commands::open_external_url,
+            commands::open_report_file
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application");

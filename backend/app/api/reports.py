@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.analytics.dashboard import build_dashboard_data, records_from_orm
 from app.core.app_settings import log_activity, now_iso
 from app.database.models import DataQualityIssueRow, KpiRecord, ReportHistory, ReportTemplate
 from app.importers.service import sha256_file
@@ -26,6 +27,7 @@ from app.reporting.data import (
     record_inputs_from_orm,
 )
 from app.reporting.excel import generate_excel_workbook
+from app.reporting.html_dashboard import generate_standalone_html_dashboard
 from app.reporting.pdf_report import generate_pdf_report
 
 router = APIRouter()
@@ -53,7 +55,7 @@ class ReportTemplateUpsert(BaseModel):
 
 
 class GenerateReportRequest(BaseModel):
-    format: Literal["xlsx", "csv", "pdf"]
+    format: Literal["xlsx", "csv", "pdf", "html"]
     template_id: int | None = None
     utf8_bom: bool | None = None
 
@@ -219,6 +221,11 @@ def generate_report(body: GenerateReportRequest, request: Request) -> ReportHist
         elif body.format == "pdf":
             out_path = reports_dir / f"kpi_summary_{stamp}.pdf"
             generate_pdf_report(dataset, out_path, cfg)
+            digest, size = sha256_file(out_path), out_path.stat().st_size
+        elif body.format == "html":
+            out_path = reports_dir / f"kpi_dashboard_{stamp}.html"
+            dash_payload = build_dashboard_data(records_from_orm(rec_rows))
+            generate_standalone_html_dashboard(dash_payload, out_path, title=cfg.title)
             digest, size = sha256_file(out_path), out_path.stat().st_size
         else:
             out_path = reports_dir / f"kpi_csv_{stamp}"

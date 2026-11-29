@@ -43,3 +43,7 @@ frontend/dist/
 .pytest_cache/
 .ruff_cache/
 .tauri-build.log
+
+# Local bundled Google OAuth client JSON (never commit secrets)
+resources/config/google_oauth_client.json
+client_secret*.json

@@ -8,7 +8,10 @@ from __future__ import annotations
 
 import json
 import logging
+import os
+import sys
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any, Protocol
 
 import keyring
@@ -73,6 +76,39 @@ def validate_client_config(raw: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def load_bundled_google_client_config() -> dict[str, Any] | None:
+    """Load an optional pre-bundled Desktop OAuth client JSON so end users never touch JSON files.
+
+    Checks (in order):
+    1. INTEK_GOOGLE_CLIENT_JSON env var (path to file or inline JSON)
+    2. PyInstaller bundle path: <MEIPASS>/resources/config/google_oauth_client.json
+    3. Repo path: <repo>/resources/config/google_oauth_client.json (gitignored)
+    """
+    if os.environ.get("PYTEST_CURRENT_TEST") and not os.environ.get("INTEK_TEST_ALLOW_BUNDLED_OAUTH"):
+        return None
+    env_val = (os.environ.get("INTEK_GOOGLE_CLIENT_JSON") or "").strip()
+    if env_val:
+        try:
+            raw = json.loads(env_val) if env_val.startswith("{") else json.loads(Path(env_val).read_text(encoding="utf-8"))
+            return validate_client_config(raw)
+        except Exception:
+            log.warning("Ignoring invalid INTEK_GOOGLE_CLIENT_JSON")
+
+    candidates: list[Path] = []
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        candidates.append(Path(meipass) / "resources" / "config" / "google_oauth_client.json")
+    repo_root = Path(__file__).resolve().parents[4]
+    candidates.append(repo_root / "resources" / "config" / "google_oauth_client.json")
+    for p in candidates:
+        if p.is_file():
+            try:
+                return validate_client_config(json.loads(p.read_text(encoding="utf-8")))
+            except Exception:
+                log.warning("Ignoring invalid bundled OAuth client file")
+    return None
+
+
 class KeyringCredentialStore:
     """Stores Gmail OAuth client config and tokens in the OS credential manager."""
 
@@ -106,10 +142,13 @@ class KeyringCredentialStore:
         return clean
 
     def load_client_config(self) -> dict[str, Any] | None:
-        return self._get_json(KEY_CLIENT_CONFIG)
+        return self._get_json(KEY_CLIENT_CONFIG) or load_bundled_google_client_config()
 
     def has_client_config(self) -> bool:
         return self.load_client_config() is not None
+
+    def using_bundled_client(self) -> bool:
+        return self._get_json(KEY_CLIENT_CONFIG) is None and load_bundled_google_client_config() is not None
 
     def save_token_bundle(
         self,
