@@ -5,7 +5,7 @@ read, processed and stored on your own PC. See [`GEMINI.md`](GEMINI.md) for prod
 [`docs/`](docs/) for plans and decisions.
 
 **Status: Milestone 2 (local ingestion).** M1 foundation plus parsers for CSV, XLSX/XLS, DOCX, PDF,
-SQLite/SQL, JSON/TXT and OCR images, and an import API. The Document Manager page imports by drag-and-drop or pasted path and previews files. KPI logic, reports and dashboards come later.
+SQLite/SQL, JSON/TXT and OCR images, and an import API. The Document Manager page imports via native file picker (Browse files), drag-and-drop, or pasted path and previews files. KPI logic, reports and dashboards come later.
 
 ## Architecture
 

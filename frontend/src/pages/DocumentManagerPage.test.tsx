@@ -1,16 +1,28 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "@/App";
 
+type DragCallback = (e: { payload: { type: string; paths?: string[] } }) => void;
+let dragHandler: DragCallback | null = null;
+
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/webview", () => ({
-  getCurrentWebview: () => ({ onDragDropEvent: async () => () => {} }),
+  getCurrentWebview: () => ({
+    onDragDropEvent: async (cb: DragCallback) => {
+      dragHandler = cb;
+      return () => {
+        if (dragHandler === cb) dragHandler = null;
+      };
+    },
+  }),
 }));
+vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));
 
 import { invoke } from "@tauri-apps/api/core";
+import { open } from "@tauri-apps/plugin-dialog";
 import { resetConnection } from "@/services/backend";
 
 const READY = { state: "ready", baseUrl: "http://127.0.0.1:5555", token: "x".repeat(64) };
@@ -93,9 +105,11 @@ describe("Document Manager", () => {
   beforeEach(() => {
     (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {};
     resetConnection();
+    dragHandler = null;
     vi.unstubAllGlobals();
     vi.mocked(invoke).mockReset();
     vi.mocked(invoke).mockResolvedValue(READY);
+    vi.mocked(open).mockReset();
   });
 
   it("shows an empty state", async () => {
@@ -136,5 +150,32 @@ describe("Document Manager", () => {
     expect(within(dialog).getByText(/original file stays where it is/)).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
     expect(await screen.findByText("No files imported yet")).toBeInTheDocument();
+  });
+
+  it("imports files chosen via the native Browse dialog and ignores cancel", async () => {
+    const posts = setup([]);
+    renderDocs();
+    await screen.findByText("No files imported yet");
+
+    vi.mocked(open).mockResolvedValueOnce(null);
+    await userEvent.click(screen.getByRole("button", { name: "Browse files" }));
+    expect(posts).toEqual([]);
+
+    vi.mocked(open).mockResolvedValueOnce(["C:\\data\\a.csv", "C:\\data\\b.xlsx"]);
+    await userEvent.click(screen.getByRole("button", { name: "Browse files" }));
+    await waitFor(() => expect(posts).toEqual(["C:\\data\\a.csv", "C:\\data\\b.xlsx"]));
+  });
+
+  it("imports files dropped onto the window", async () => {
+    const posts = setup([]);
+    renderDocs();
+    await screen.findByText("No files imported yet");
+    await waitFor(() => expect(dragHandler).not.toBeNull());
+
+    act(() => {
+      dragHandler?.({ payload: { type: "enter" } });
+      dragHandler?.({ payload: { type: "drop", paths: ["C:\\data\\dropped.pdf"] } });
+    });
+    await waitFor(() => expect(posts).toEqual(["C:\\data\\dropped.pdf"]));
   });
 });

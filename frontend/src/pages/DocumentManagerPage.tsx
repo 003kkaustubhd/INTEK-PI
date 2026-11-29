@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileUp, Trash2 } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { open } from "@tauri-apps/plugin-dialog";
+import { FileUp, FolderOpen, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/common/Button";
 import { Card, CardTitle } from "@/components/common/Card";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
@@ -41,33 +42,45 @@ function useImportMutation() {
   });
 }
 
+const SUPPORTED_FILTERS = [
+  {
+    name: "Supported KPI documents",
+    extensions: ["csv", "tsv", "xlsx", "xlsm", "xls", "docx", "pdf", "sqlite", "sqlite3", "db", "sql", "json", "txt", "png", "jpg", "jpeg", "tif", "tiff"],
+  },
+];
+
 /** Tauri reports the real paths of files dropped on the window; the page never reads file contents. */
 function useFileDrop(onPaths: (paths: string[]) => void) {
   const [hovering, setHovering] = useState(false);
+  const onPathsRef = useRef(onPaths);
+  onPathsRef.current = onPaths;
+
   useEffect(() => {
     if (!isTauri()) return;
     let unlisten: (() => void) | undefined;
     let cancelled = false;
-    void import("@tauri-apps/api/webview").then(async ({ getCurrentWebview }) => {
-      const un = await getCurrentWebview().onDragDropEvent((e) => {
-        const p = e.payload;
-        if (p.type === "enter" || p.type === "over") setHovering(true);
-        else if (p.type === "leave") setHovering(false);
-        else if (p.type === "drop") {
-          setHovering(false);
-          onPaths(p.paths);
-        }
+    void import("@tauri-apps/api/webview")
+      .then(async ({ getCurrentWebview }) => {
+        const un = await getCurrentWebview().onDragDropEvent((e) => {
+          const p = e.payload;
+          if (p.type === "enter" || p.type === "over") setHovering(true);
+          else if (p.type === "leave") setHovering(false);
+          else if (p.type === "drop") {
+            setHovering(false);
+            onPathsRef.current(p.paths);
+          }
+        });
+        if (cancelled) un();
+        else unlisten = un;
+      })
+      .catch(() => {
+        /* drag and drop is optional; browse and pasting a path still work */
       });
-      if (cancelled) un();
-      else unlisten = un;
-    }).catch(() => {
-      /* drag and drop is optional; pasting a path still works */
-    });
     return () => {
       cancelled = true;
       unlisten?.();
     };
-  }, [onPaths]);
+  }, []);
   return hovering;
 }
 
@@ -165,16 +178,33 @@ export function DocumentManagerPage() {
     importer.mutate(p, { onSuccess: () => setPath("") });
   }
 
+  async function browse() {
+    if (!isTauri()) return;
+    try {
+      const picked = await open({ multiple: true, directory: false, filters: SUPPORTED_FILTERS });
+      if (!picked) return;
+      const list = Array.isArray(picked) ? picked : [picked];
+      list.forEach((p) => importer.mutate(p));
+    } catch (e) {
+      toast.error("Could not open file picker", e instanceof Error ? e.message : String(e));
+    }
+  }
+
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <Card className={hovering ? "border-primary bg-primary/5" : ""}>
         <CardTitle>Import a file</CardTitle>
-        <div className="flex items-center gap-3 text-sm text-muted-foreground">
-          <FileUp className="h-5 w-5 shrink-0" aria-hidden />
-          <p>
-            Drop files onto this window, or paste a file path below. Files are read where they are and never copied, moved or
-            changed. Supported: CSV, XLSX/XLS, DOCX, PDF, SQLite/SQL, JSON, TXT and images (OCR).
-          </p>
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 text-sm text-muted-foreground">
+            <FileUp className="h-5 w-5 shrink-0" aria-hidden />
+            <p>
+              Browse, drop files onto this window, or paste a file path below. Files are read where they are and never copied,
+              moved or changed. Supported: CSV, XLSX/XLS, DOCX, PDF, SQLite/SQL, JSON, TXT and images (OCR).
+            </p>
+          </div>
+          <Button type="button" variant="outline" onClick={() => void browse()} disabled={!isTauri() || importer.isPending}>
+            <FolderOpen className="h-4 w-4" aria-hidden /> Browse files
+          </Button>
         </div>
         <form onSubmit={submit} className="mt-4 flex gap-2">
           <input

@@ -10,6 +10,7 @@ use tauri::{Manager, RunEvent};
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let app = tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .manage(backend::BackendState::default())
         .setup(|app| {
             let data_dir = app.path().app_data_dir()?;
