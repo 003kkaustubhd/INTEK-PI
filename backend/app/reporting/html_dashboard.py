@@ -8,15 +8,22 @@ from __future__ import annotations
 
 import html
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
 
 def _find_plotly_bundle() -> Path:
+    candidates: list[Path] = []
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        candidates.append(Path(meipass) / "resources" / "templates" / "plotly-cartesian.min.js")
     repo_root = Path(__file__).resolve().parents[3]
-    candidates = (
-        repo_root / "resources" / "templates" / "plotly-cartesian.min.js",
-        repo_root / "frontend" / "node_modules" / "plotly.js-cartesian-dist-min" / "plotly-cartesian.min.js",
+    candidates.extend(
+        [
+            repo_root / "resources" / "templates" / "plotly-cartesian.min.js",
+            repo_root / "frontend" / "node_modules" / "plotly.js-cartesian-dist-min" / "plotly-cartesian.min.js",
+        ]
     )
     for p in candidates:
         if p.is_file():

@@ -4,8 +4,12 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
+import subprocess
 import time
 from pathlib import Path
+
+import pytest
 
 from app.analytics.dashboard import (
     DashboardFilters,
@@ -118,10 +122,67 @@ def test_standalone_html_dashboard_is_fully_offline(tmp_path: Path) -> None:
     assert "Offline Board Pack" in html_text
     assert "Plotly.react" in html_text
     assert "let isDark = true;" in html_text
-    # Embedded Plotly bundle is substantial (> 1 MB) and zero external <script src=...> or <link href=http...>
+    # Embedded Plotly bundle is vendored in resources/templates/, substantial (> 1 MB),
+    # and contains zero external <script src=...> or <link href=http...> references.
+    vendored = Path(__file__).resolve().parents[2] / "resources" / "templates" / "plotly-cartesian.min.js"
+    assert vendored.is_file()
     assert out.stat().st_size > 1_000_000
     assert not re.search(r'<script[^>]+src\s*=\s*["\']https?://', html_text, re.IGNORECASE)
     assert not re.search(r'<link[^>]+href\s*=\s*["\']https?://', html_text, re.IGNORECASE)
+
+
+def _find_headless_browser() -> str | None:
+    for candidate in (
+        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+    ):
+        if Path(candidate).is_file():
+            return candidate
+    for name in ("msedge", "chromium", "chromium-browser", "google-chrome"):
+        found = shutil.which(name)
+        if found:
+            return found
+    return None
+
+
+def test_standalone_html_renders_all_charts_offline_in_real_browser(tmp_path: Path) -> None:
+    """Open the standalone HTML dashboard in a real headless browser with all network
+    traffic blackholed (--proxy-server=http://127.0.0.1:9) and verify Plotly renders all 7 SVG charts.
+    """
+    browser = _find_headless_browser()
+    if not browser:
+        pytest.skip("No Chromium/Edge browser installed for headless offline DOM check")
+
+    recs = _golden_dashboard_records()
+    payload = build_dashboard_data(recs)
+    out = tmp_path / "offline_browser_check.html"
+    generate_standalone_html_dashboard(payload, out, title="Offline Browser Proof", initial_theme="dark")
+
+    proc = subprocess.run(
+        [
+            browser,
+            "--headless",
+            "--disable-gpu",
+            "--no-sandbox",
+            "--proxy-server=http://127.0.0.1:9",
+            "--virtual-time-budget=3000",
+            "--dump-dom",
+            out.as_uri(),
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="ignore",
+        timeout=60,
+    )
+    assert proc.returncode == 0, f"Headless browser failed: {proc.stderr[:500]}"
+    dom = proc.stdout
+    assert "Offline Browser Proof" in dom
+    assert "Avg Achievement" in dom
+    assert "Target Hit Rate" in dom
+    # All 7 Plotly charts must render real SVG elements with zero network access
+    assert dom.count('class="main-svg"') >= 7, f"Expected >=7 rendered Plotly SVGs, got {dom.count('class=\"main-svg\"')}"
 
 
 def test_dashboard_aggregation_50k_rows_performance() -> None:
