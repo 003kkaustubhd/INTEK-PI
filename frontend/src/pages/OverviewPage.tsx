@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { Card, CardTitle } from "@/components/common/Card";
 import { ErrorState, LoadingState, StatusPill } from "@/components/common/States";
 import { useHealth, useOverview } from "@/hooks/useBackend";
@@ -38,7 +39,7 @@ export function OverviewPage() {
               ))}
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
-              These are real counts. Nothing has been imported yet; importing arrives in later milestones.
+              Live counts from your local SQLite database.
             </p>
           </>
         )}
@@ -79,10 +80,40 @@ export function OverviewPage() {
 
         <Card>
           <CardTitle>Gmail connection</CardTitle>
-          <StatusPill tone="neutral">Not configured</StatusPill>
-          <p className="pt-2 text-sm text-muted-foreground">
-            Gmail import arrives in a later milestone (M6B). Nothing contacts the internet until you connect an account.
-          </p>
+          {overview.data?.gmail.status === "connected" ? (
+            <>
+              <StatusPill tone="ok">Connected</StatusPill>
+              <p className="pt-2 text-sm text-muted-foreground">
+                Read-only Gmail API connected. Manage search and attachments in{" "}
+                <Link to="/email" className="underline">
+                  Email Manager
+                </Link>
+                .
+              </p>
+            </>
+          ) : overview.data?.gmail.status === "needs_reauth" ? (
+            <>
+              <StatusPill tone="warn">Needs re-auth</StatusPill>
+              <p className="pt-2 text-sm text-muted-foreground">
+                Gmail access expired or was revoked. Reconnect in{" "}
+                <Link to="/email" className="underline">
+                  Email Manager
+                </Link>
+                .
+              </p>
+            </>
+          ) : (
+            <>
+              <StatusPill tone="neutral">Not configured</StatusPill>
+              <p className="pt-2 text-sm text-muted-foreground">
+                Nothing contacts the internet until you connect an account in{" "}
+                <Link to="/email" className="underline">
+                  Email Manager
+                </Link>
+                .
+              </p>
+            </>
+          )}
           {overview.data?.offline_mode && <p className="pt-2 text-sm font-medium">Offline mode is ON.</p>}
         </Card>
       </section>
