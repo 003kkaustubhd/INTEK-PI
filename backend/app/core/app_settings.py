@@ -23,6 +23,10 @@ class AppSettings(BaseModel):
     # Optional auto-accept for new file layouts above confidence threshold (OFF by default).
     auto_accept_mappings: bool = False
     mapping_confidence_threshold: float = Field(default=0.80, ge=0.5, le=1.0)
+    # M8B No-retention mode: process in memory and write only generated reports.
+    no_retention_mode: bool = False
+    record_file_hashes: bool = True
+    record_job_history: bool = True
 
 
 class AppSettingsUpdate(BaseModel):
@@ -33,6 +37,9 @@ class AppSettingsUpdate(BaseModel):
     offline_mode: bool | None = None
     auto_accept_mappings: bool | None = None
     mapping_confidence_threshold: float | None = Field(default=None, ge=0.5, le=1.0)
+    no_retention_mode: bool | None = None
+    record_file_hashes: bool | None = None
+    record_job_history: bool | None = None
 
 
 def now_iso() -> str:

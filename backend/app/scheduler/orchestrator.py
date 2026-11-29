@@ -198,6 +198,9 @@ def run_recipe(
         notif_cfg = json.loads(recipe.notifications_json)
         app_settings = load_settings(session)
         offline_mode = app_settings.offline_mode
+        no_retention_mode = app_settings.no_retention_mode
+        record_file_hashes = app_settings.record_file_hashes
+        record_job_history = app_settings.record_job_history
 
         if resume_run_id is not None:
             run = session.get(AutomationRun, resume_run_id)
@@ -301,6 +304,8 @@ def run_recipe(
 
     fetched_paths: list[dict[str, Any]] = []  # {source_kind, source_ref, path, item_key, sha256}
     extracted_import_ids: list[int] = []
+    in_memory_rec_rows: list[KpiRecord] = []
+    in_memory_iss_rows: list[DataQualityIssueRow] = []
     quarantined_count = 0
     failed_count = 0
     processed_count = 0
@@ -586,6 +591,11 @@ def run_recipe(
                         reason = (
                             f"Unseen layout (confidence {prop.min_confidence:.0%}). Approve once in Data Processing to auto-reprocess."
                         )
+                        sample_json = (
+                            "[]"
+                            if no_retention_mode
+                            else json.dumps(tbl.rows[prop.header_row + 1 : prop.header_row + 6])
+                        )
                         if existing_rev is None:
                             existing_rev = MappingReviewRow(
                                 import_id=imp.id,
@@ -596,7 +606,7 @@ def run_recipe(
                                 headers_json=json.dumps(list(prop.headers)),
                                 suggested_mapping_json=json.dumps(dict(prop.mapping)),
                                 confidence_json=json.dumps(dict(prop.confidences)),
-                                sample_rows_json=json.dumps(tbl.rows[prop.header_row + 1 : prop.header_row + 6]),
+                                sample_rows_json=sample_json,
                                 status="pending",
                                 reason=reason,
                             )
@@ -693,61 +703,71 @@ def run_recipe(
                     s.execute(delete(KpiRecord))
                     s.execute(delete(CleaningLogEntry))
                     s.execute(delete(DataQualityIssueRow))
-                    for rec in pipe_res.records:
+                    in_memory_rec_rows.clear()
+                    in_memory_iss_rows.clear()
+                    for idx_rec, rec in enumerate(pipe_res.records, start=1):
                         if validation_policy == "fail_file" and rec.source_file in files_with_errors:
                             continue
-                        s.add(
-                            KpiRecord(
-                                import_id=rec.import_id, source_file=rec.source_file, source_table=rec.source_table,
-                                source_row=rec.source_row, employee_id=rec.employee_id, employee_name=rec.employee_name,
-                                canonical_employee_key=rec.canonical_employee_key, department=rec.department,
-                                period=rec.period, kpi_name=rec.kpi_name, target=rec.target, actual=rec.actual,
-                                unit=rec.unit, status=rec.status, rejection_reason=rec.rejection_reason,
-                                kpi_values_json=json.dumps(rec.kpi_values),
-                            )
+                        row_obj = KpiRecord(
+                            import_id=rec.import_id, source_file=rec.source_file, source_table=rec.source_table,
+                            source_row=rec.source_row, employee_id=rec.employee_id, employee_name=rec.employee_name,
+                            canonical_employee_key=rec.canonical_employee_key, department=rec.department,
+                            period=rec.period, kpi_name=rec.kpi_name, target=rec.target, actual=rec.actual,
+                            unit=rec.unit, status=rec.status, rejection_reason=rec.rejection_reason,
+                            kpi_values_json=json.dumps(rec.kpi_values),
                         )
+                        if no_retention_mode:
+                            row_obj.id = idx_rec
+                            in_memory_rec_rows.append(row_obj)
+                        else:
+                            s.add(row_obj)
                         records_computed += 1
-                    for cl in pipe_res.cleaning_changes:
-                        s.add(
-                            CleaningLogEntry(
-                                import_id=cl.import_id, source_file=cl.source_file, source_table=cl.source_table,
-                                source_row=cl.source_row, field=cl.field, raw_value=cl.raw_value,
-                                cleaned_value=cl.cleaned_value, rule=cl.rule,
+                    if not no_retention_mode:
+                        for cl in pipe_res.cleaning_changes:
+                            s.add(
+                                CleaningLogEntry(
+                                    import_id=cl.import_id, source_file=cl.source_file, source_table=cl.source_table,
+                                    source_row=cl.source_row, field=cl.field, raw_value=cl.raw_value,
+                                    cleaned_value=cl.cleaned_value, rule=cl.rule,
+                                )
                             )
+                    for idx_iss, iss in enumerate(pipe_res.issues, start=1):
+                        iss_obj = DataQualityIssueRow(
+                            import_id=iss.import_id, source_file=iss.source_file, source_table=iss.source_table,
+                            source_row=iss.source_row, severity=iss.severity, code=iss.code,
+                            field=iss.field, raw_value=iss.raw_value, message=iss.message,
                         )
-                    for iss in pipe_res.issues:
-                        s.add(
-                            DataQualityIssueRow(
-                                import_id=iss.import_id, source_file=iss.source_file, source_table=iss.source_table,
-                                source_row=iss.source_row, severity=iss.severity, code=iss.code,
-                                field=iss.field, raw_value=iss.raw_value, message=iss.message,
-                            )
-                        )
+                        if no_retention_mode:
+                            iss_obj.id = idx_iss
+                            in_memory_iss_rows.append(iss_obj)
+                        else:
+                            s.add(iss_obj)
 
-                # Record idempotent processed items in automation_run_items
+                # Record idempotent processed items in automation_run_items (unless file-hash recording is disabled in no-retention mode)
                 for item in deduped_paths:
                     if item.get("import_id") in approved_import_ids:
                         processed_count += 1
                         file_outcomes.append({"file": item["display_name"], "status": "processed", "reason": None})
-                        exists_item = s.scalar(
-                            select(AutomationRunItem).where(
-                                AutomationRunItem.recipe_id == recipe_id,
-                                AutomationRunItem.recipe_version == recipe_version,
-                                AutomationRunItem.item_key == item["item_key"],
-                            )
-                        )
-                        if exists_item is None:
-                            s.add(
-                                AutomationRunItem(
-                                    run_id=run_id, recipe_id=recipe_id, recipe_version=recipe_version,
-                                    item_key=item["item_key"], source_kind=item["source_kind"],
-                                    source_ref=item["source_ref"], sha256=item.get("sha256"),
-                                    import_id=item.get("import_id"), status="processed", created_at=now_iso(),
+                        if not (no_retention_mode and not record_file_hashes):
+                            exists_item = s.scalar(
+                                select(AutomationRunItem).where(
+                                    AutomationRunItem.recipe_id == recipe_id,
+                                    AutomationRunItem.recipe_version == recipe_version,
+                                    AutomationRunItem.item_key == item["item_key"],
                                 )
                             )
-                        else:
-                            exists_item.status = "processed"
-                            exists_item.run_id = run_id
+                            if exists_item is None:
+                                s.add(
+                                    AutomationRunItem(
+                                        run_id=run_id, recipe_id=recipe_id, recipe_version=recipe_version,
+                                        item_key=item["item_key"], source_kind=item["source_kind"],
+                                        source_ref=item["source_ref"], sha256=item.get("sha256"),
+                                        import_id=item.get("import_id"), status="processed", created_at=now_iso(),
+                                    )
+                                )
+                            else:
+                                exists_item.status = "processed"
+                                exists_item.run_id = run_id
 
             stages["compute"]["status"] = "done"
             stages["compute"]["finished_at"] = now_iso()
@@ -770,8 +790,12 @@ def run_recipe(
             out_dir.mkdir(parents=True, exist_ok=True)
 
             with session_factory.begin() as s:
-                rec_rows = s.scalars(select(KpiRecord).order_by(KpiRecord.id)).all()
-                iss_rows = s.scalars(select(DataQualityIssueRow).order_by(DataQualityIssueRow.id)).all()
+                if no_retention_mode:
+                    rec_rows = list(in_memory_rec_rows)
+                    iss_rows = list(in_memory_iss_rows)
+                else:
+                    rec_rows = list(s.scalars(select(KpiRecord).order_by(KpiRecord.id)).all())
+                    iss_rows = list(s.scalars(select(DataQualityIssueRow).order_by(DataQualityIssueRow.id)).all())
                 if rec_rows:
                     tpl_id = outputs_cfg.get("template_id")
                     tpl = s.get(ReportTemplate, tpl_id) if tpl_id else ensure_default_template(s)
@@ -807,15 +831,18 @@ def run_recipe(
                         else:
                             continue
 
-                        hist = ReportHistory(
-                            template_id=tpl.id, template_name=f"Auto: {recipe_name}",
-                            format=fmt, title=tpl.title, output_path=str(p),
-                            sha256=digest, size_bytes=sz, record_count=ds.total_records,
-                            inputs_json=json.dumps(ds.source_files), created_at=now_iso(),
-                        )
-                        s.add(hist)
-                        s.flush()
-                        outputs_list.append({"format": fmt, "path": str(p), "report_id": hist.id, "size_bytes": sz})
+                        if no_retention_mode and not record_job_history:
+                            outputs_list.append({"format": fmt, "path": str(p), "report_id": None, "size_bytes": sz})
+                        else:
+                            hist = ReportHistory(
+                                template_id=tpl.id, template_name=f"Auto: {recipe_name}",
+                                format=fmt, title=tpl.title, output_path=str(p),
+                                sha256=digest, size_bytes=sz, record_count=ds.total_records,
+                                inputs_json=json.dumps(ds.source_files), created_at=now_iso(),
+                            )
+                            s.add(hist)
+                            s.flush()
+                            outputs_list.append({"format": fmt, "path": str(p), "report_id": hist.id, "size_bytes": sz})
 
             stages["report"]["status"] = "done"
             stages["report"]["finished_at"] = now_iso()
@@ -869,29 +896,37 @@ def run_recipe(
 
         final_status = "completed_with_warnings" if (quarantined_count > 0 or failed_count > 0) else "completed"
         with session_factory.begin() as s:
-            r = s.get(AutomationRun, run_id)
-            if r:
-                r.status = final_status
-                r.current_stage = "export"
-                r.stages_json = json.dumps(stages)
-                r.file_outcomes_json = json.dumps(file_outcomes)
-                r.outputs_json = json.dumps(outputs_list)
-                r.export_results_json = json.dumps(export_results)
-                r.logs_json = json.dumps(logs_list[-200:])
-                r.files_seen = len(fetched_paths)
-                r.files_processed = processed_count
-                r.files_quarantined = quarantined_count
-                r.files_failed = failed_count
-                r.records_computed = records_computed
-                r.finished_at = now_iso()
-                r.duration_ms = int((time.perf_counter() - t_start) * 1000)
+            if no_retention_mode and not record_file_hashes:
+                if extracted_import_ids:
+                    s.execute(delete(ImportedFile).where(ImportedFile.id.in_(extracted_import_ids)))
+                s.execute(delete(AutomationRunItem).where(AutomationRunItem.run_id == run_id))
+
+            if no_retention_mode and not record_job_history:
+                s.execute(delete(AutomationRun).where(AutomationRun.id == run_id))
+            else:
+                r = s.get(AutomationRun, run_id)
+                if r:
+                    r.status = final_status
+                    r.current_stage = "export"
+                    r.stages_json = json.dumps(stages)
+                    r.file_outcomes_json = json.dumps(file_outcomes)
+                    r.outputs_json = json.dumps(outputs_list)
+                    r.export_results_json = json.dumps(export_results)
+                    r.logs_json = json.dumps(logs_list[-200:])
+                    r.files_seen = len(fetched_paths)
+                    r.files_processed = processed_count
+                    r.files_quarantined = quarantined_count
+                    r.files_failed = failed_count
+                    r.records_computed = records_computed
+                    r.finished_at = now_iso()
+                    r.duration_ms = int((time.perf_counter() - t_start) * 1000)
+                log_activity(s, "automation", f"Automation run {final_status} ({records_computed} records, {len(outputs_list)} outputs)")
             rec = s.get(AutomationRecipe, recipe_id)
             if rec:
                 rec.last_run_at = now_iso()
                 if final_status in ("completed", "completed_with_warnings"):
                     rec.last_success_at = rec.last_run_at
-            log_activity(s, "automation", f"Automation run {final_status} ({records_computed} records, {len(outputs_list)} outputs)")
-            if notif_cfg.get("digest"):
+            if notif_cfg.get("digest") and not (no_retention_mode and not record_job_history):
                 push_notification(
                     s, kind="run_summary", severity="info",
                     title=f"Automation completed: {recipe_name}",
@@ -899,6 +934,8 @@ def run_recipe(
                     action_route="/automation", recipe_id=recipe_id, run_id=run_id,
                     os_notify=bool(notif_cfg.get("os_notify", True)),
                 )
+        in_memory_rec_rows.clear()
+        in_memory_iss_rows.clear()
         return run_id
 
     except Exception as exc:

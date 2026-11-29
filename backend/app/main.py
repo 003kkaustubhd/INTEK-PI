@@ -22,6 +22,7 @@ from app.api import (
     health,
     imports,
     overview,
+    privacy,
     processing,
     reports,
     settings as settings_api,
@@ -36,6 +37,7 @@ from app.importers.watcher import FolderWatcherManager
 from app.integrations.gmail.credentials import KeyringCredentialStore
 from app.integrations.gmail.service import GmailService
 from app.security.auth import require_token
+from app.security.permissions import restrict_directory_to_current_user
 
 log = logging.getLogger("kpi.api")
 
@@ -43,6 +45,8 @@ log = logging.getLogger("kpi.api")
 def create_app(settings: Settings) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        ok_perm, _ = restrict_directory_to_current_user(settings.data_dir)
+        app.state.permissions_hardened = ok_perm
         engine = create_db_engine(settings.db_path)
         version = init_database(engine)
         app.state.engine = engine
@@ -111,4 +115,5 @@ def create_app(settings: Settings) -> FastAPI:
     app.include_router(gmail.router, prefix="/api/v1", dependencies=protected)
     app.include_router(automation.router, prefix="/api/v1", dependencies=protected)
     app.include_router(exports.router, prefix="/api/v1", dependencies=protected)
+    app.include_router(privacy.router, prefix="/api/v1", dependencies=protected)
     return app

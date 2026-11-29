@@ -17,6 +17,9 @@ export const SettingsSchema = z.object({
   offline_mode: z.boolean(),
   auto_accept_mappings: z.boolean().default(false),
   mapping_confidence_threshold: z.number().default(0.8),
+  no_retention_mode: z.boolean().default(false),
+  record_file_hashes: z.boolean().default(true),
+  record_job_history: z.boolean().default(true),
 });
 export type AppSettings = z.infer<typeof SettingsSchema>;
 
@@ -971,3 +974,47 @@ export const approveExportRequest = (id: number) =>
 export const rejectExportRequest = (id: number) =>
   apiFetch(`/exports/approvals/${id}/reject`, ExportApprovalSchema, { method: "POST" });
 export const fetchExportAudit = () => apiFetch("/exports/audit", z.array(ExportAuditSchema));
+
+// ---- Privacy, Storage & Retention (M8B) ---------------------------------------------------
+export const StorageInventorySchema = z.object({
+  data_dir: z.string(),
+  db_path: z.string(),
+  db_size_bytes: z.number(),
+  reports_dir: z.string(),
+  reports_size_bytes: z.number(),
+  reports_file_count: z.number(),
+  logs_dir: z.string(),
+  logs_size_bytes: z.number(),
+  attachments_dir: z.string(),
+  attachments_size_bytes: z.number(),
+  attachments_file_count: z.number(),
+  bi_exports_size_bytes: z.number(),
+  permissions_hardened: z.boolean(),
+  counts: z.record(z.string(), z.number()),
+  processed_files: z.array(
+    z.object({
+      import_id: z.number(),
+      source_file: z.string(),
+      records: z.number(),
+    }),
+  ),
+});
+export type StorageInventory = z.infer<typeof StorageInventorySchema>;
+
+export const fetchStorageInventory = () => apiFetch("/privacy/storage", StorageInventorySchema);
+export const deleteProcessedForFile = (importId: number) =>
+  apiFetch(`/privacy/processed/file/${importId}`, z.object({ deleted_import_id: z.number(), kpi_records_deleted: z.number() }), {
+    method: "DELETE",
+  });
+export const deleteAllProcessed = () =>
+  apiFetch("/privacy/processed", z.object({ kpi_records_deleted: z.number() }), { method: "DELETE" });
+export const deleteAllReports = () =>
+  apiFetch("/privacy/reports", z.object({ report_history_deleted: z.number(), files_removed: z.number() }), { method: "DELETE" });
+export const deleteAllLogs = () =>
+  apiFetch("/privacy/logs", z.object({ activity_logs_deleted: z.number(), log_files_cleared: z.number() }), { method: "DELETE" });
+export const deleteEverything = () =>
+  apiFetch(
+    "/privacy/everything",
+    z.object({ status: z.string(), files_removed: z.number(), log_files_cleared: z.number() }),
+    { method: "DELETE", body: { confirm: "DELETE EVERYTHING" } },
+  );

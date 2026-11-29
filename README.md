@@ -4,13 +4,13 @@ Local-first desktop app for employee KPI reporting (Windows 10/11 and Linux). Yo
 read, processed and stored on your own PC. See [`GEMINI.md`](GEMINI.md) for product rules and
 [`docs/`](docs/) for plans and decisions.
 
-**Status: Milestone 8A (export destinations).** M1 foundation, M2 local ingestion, M3 KPI engine,
+**Status: Milestone 8B (offline mode & privacy hardening).** M1 foundation, M2 local ingestion, M3 KPI engine,
 M4 reporting, M5 offline interactive dashboards, M6A local watched folders, M6B Gmail connector,
-M7 unattended automation, and M8A pluggable export destinations ("Export to" dropdown on Reports &
-Dashboards, Looker Studio via Google Sheets/BigQuery + Linking API, local BI files & portable SQLite
-with analytical views, consent preview with field exclusion & anonymization, per-publish approval queue,
-separate Google Export OAuth in OS keyring, unpublish/disconnect, and audit log). Offline-mode proof (M8B)
-and production packaging (M9) come next.
+M7 unattended automation, M8A pluggable export destinations, and M8B offline-mode verification & privacy
+hardening (remote-URL bundle/config lockdown tests, user-only app-data directory permissions, storage
+inventory & per-file/bulk/delete-everything controls, in-memory no-retention mode with optional file-hash
+and job-history toggles, log-scrubbing tests, and SQLCipher evaluation in `docs/privacy-and-offline.md`).
+Production packaging (M9) comes next.
 
 ## Architecture
 

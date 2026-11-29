@@ -206,57 +206,59 @@ def execute_processing_run(session: Session, tmp_root: Path) -> RunSummaryOut:
     }
     active_rev_keys: set[tuple[int, str]] = set()
 
-    for rec in result.records:
-        session.add(
-            KpiRecord(
-                import_id=rec.import_id,
-                source_file=rec.source_file,
-                source_table=rec.source_table,
-                source_row=rec.source_row,
-                employee_id=rec.employee_id,
-                employee_name=rec.employee_name,
-                canonical_employee_key=rec.canonical_employee_key,
-                department=rec.department,
-                period=rec.period,
-                kpi_name=rec.kpi_name,
-                target=rec.target,
-                actual=rec.actual,
-                unit=rec.unit,
-                status=rec.status,
-                rejection_reason=rec.rejection_reason,
-                kpi_values_json=json.dumps(rec.kpi_values),
+    if not app_settings.no_retention_mode:
+        for rec in result.records:
+            session.add(
+                KpiRecord(
+                    import_id=rec.import_id,
+                    source_file=rec.source_file,
+                    source_table=rec.source_table,
+                    source_row=rec.source_row,
+                    employee_id=rec.employee_id,
+                    employee_name=rec.employee_name,
+                    canonical_employee_key=rec.canonical_employee_key,
+                    department=rec.department,
+                    period=rec.period,
+                    kpi_name=rec.kpi_name,
+                    target=rec.target,
+                    actual=rec.actual,
+                    unit=rec.unit,
+                    status=rec.status,
+                    rejection_reason=rec.rejection_reason,
+                    kpi_values_json=json.dumps(rec.kpi_values),
+                )
             )
-        )
-    for ch in result.cleaning_changes:
-        session.add(
-            CleaningLogEntry(
-                import_id=ch.import_id,
-                source_file=ch.source_file,
-                source_table=ch.source_table,
-                source_row=ch.source_row,
-                field=ch.field,
-                raw_value=ch.raw_value,
-                cleaned_value=ch.cleaned_value,
-                rule=ch.rule,
+        for ch in result.cleaning_changes:
+            session.add(
+                CleaningLogEntry(
+                    import_id=ch.import_id,
+                    source_file=ch.source_file,
+                    source_table=ch.source_table,
+                    source_row=ch.source_row,
+                    field=ch.field,
+                    raw_value=ch.raw_value,
+                    cleaned_value=ch.cleaned_value,
+                    rule=ch.rule,
+                )
             )
-        )
-    for iss in result.issues:
-        session.add(
-            DataQualityIssueRow(
-                import_id=iss.import_id,
-                source_file=iss.source_file,
-                source_table=iss.source_table,
-                source_row=iss.source_row,
-                severity=iss.severity,
-                code=iss.code,
-                field=iss.field,
-                raw_value=iss.raw_value,
-                message=iss.message,
+        for iss in result.issues:
+            session.add(
+                DataQualityIssueRow(
+                    import_id=iss.import_id,
+                    source_file=iss.source_file,
+                    source_table=iss.source_table,
+                    source_row=iss.source_row,
+                    severity=iss.severity,
+                    code=iss.code,
+                    field=iss.field,
+                    raw_value=iss.raw_value,
+                    message=iss.message,
+                )
             )
-        )
     for rev in result.reviews:
         key = (rev.import_id, rev.source_table)
         active_rev_keys.add(key)
+        sample_json = "[]" if app_settings.no_retention_mode else json.dumps(rev.proposal.sample_rows)
         row = existing_revs.get(key)
         if row is None:
             session.add(
@@ -269,7 +271,7 @@ def execute_processing_run(session: Session, tmp_root: Path) -> RunSummaryOut:
                     headers_json=json.dumps(rev.proposal.headers),
                     suggested_mapping_json=json.dumps(rev.proposal.mapping),
                     confidence_json=json.dumps(rev.proposal.confidences),
-                    sample_rows_json=json.dumps(rev.proposal.sample_rows),
+                    sample_rows_json=sample_json,
                     status=rev.status,
                     reason=rev.proposal.reason,
                 )
@@ -281,7 +283,7 @@ def execute_processing_run(session: Session, tmp_root: Path) -> RunSummaryOut:
             row.headers_json = json.dumps(rev.proposal.headers)
             row.suggested_mapping_json = json.dumps(rev.proposal.mapping)
             row.confidence_json = json.dumps(rev.proposal.confidences)
-            row.sample_rows_json = json.dumps(rev.proposal.sample_rows)
+            row.sample_rows_json = sample_json
             row.status = rev.status
             row.reason = rev.proposal.reason
 
@@ -289,15 +291,19 @@ def execute_processing_run(session: Session, tmp_root: Path) -> RunSummaryOut:
         if key not in active_rev_keys:
             session.delete(stale)
 
+    if app_settings.no_retention_mode and not app_settings.record_file_hashes:
+        session.execute(delete(ImportedFile))
+
     pending = sum(1 for r in result.reviews if r.status == "needs_review")
     valid = sum(1 for r in result.records if r.status == "valid")
     flagged = sum(1 for r in result.records if r.status == "flagged")
     rejected = sum(1 for r in result.records if r.status == "rejected")
-    log_activity(
-        session,
-        "processing",
-        f"Processed {len(result.processed_import_ids)} document(s): {len(result.records)} record(s), {pending} layout(s) awaiting review",
-    )
+    if not (app_settings.no_retention_mode and not app_settings.record_job_history):
+        log_activity(
+            session,
+            "processing",
+            f"Processed {len(result.processed_import_ids)} document(s): {len(result.records)} record(s), {pending} layout(s) awaiting review",
+        )
     session.flush()
     return RunSummaryOut(
         files_scanned=len(imports),
