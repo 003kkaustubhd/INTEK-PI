@@ -49,5 +49,5 @@ The M2 prompt names PyMuPDF, which is AGPL-3.0. The owner already approved repla
 - Import API (`/api/v1/imports`): the app references files where they are, hashes them (SHA-256) and stores only a summary (table names, shapes, warning codes) in SQLite. Identical content is imported once. Originals are never copied, moved or modified; deleting an import record never deletes the file.
 - Preview re-reads the original and refuses (409) if the file changed since import.
 - JSON objects with arrays plus loose fields: small objects become one-row tables and remaining scalars go to an `other_fields` table, so nothing is dropped.
-- **Tesseract is not installed on the development machine.** The OCR code path (scanned PDF, PNG) is written but untested here; its two tests are skipped and will run once Tesseract is installed. Without Tesseract, scanned pages are reported (`SCANNED_PAGES_SKIPPED`) and images are rejected with an install hint; nothing is silently dropped.
+- **Tesseract is now installed on the development machine** and the OCR tests (scanned PDF, PNG) pass against the sample files. Without Tesseract, scanned pages are reported (`SCANNED_PAGES_SKIPPED`) and images are rejected with an install hint; nothing is silently dropped.
 - Dev-only packages added (flagged): `reportlab`, `xlwt` (sample-file generator).
