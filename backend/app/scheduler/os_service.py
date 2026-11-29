@@ -1,7 +1,7 @@
-"""OS-level background worker registration (Windows Task Scheduler & Linux systemd user service).
+"""OS-level background worker registration (Windows user-level logon & Linux systemd user service).
 
-Both run inside the user session so the OS credential manager (Windows Credential Manager /
-Linux Secret Service) remains accessible without elevated administrator privileges.
+Both run inside the user session without Administrator privileges so the OS credential manager
+(Windows Credential Manager / Linux Secret Service) remains accessible.
 """
 
 from __future__ import annotations
@@ -15,14 +15,67 @@ from pathlib import Path
 
 log = logging.getLogger("kpi.worker.service")
 
-WINDOWS_TASK_NAME = "INTEK-PI Background Worker"
+WINDOWS_RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
+WINDOWS_RUN_VALUE = "INTEK-PI-BackgroundWorker"
 LINUX_UNIT_NAME = "intek-pi-worker.service"
 
 
-def _worker_command(data_dir: Path) -> tuple[str, str]:
+def _worker_paths(data_dir: Path) -> tuple[Path, str, str]:
+    backend_dir = Path(__file__).resolve().parents[2]
     python_exe = sys.executable
     args = f'-m app.scheduler.worker --data-dir "{data_dir}"'
-    return python_exe, args
+    return backend_dir, python_exe, args
+
+
+def _write_windows_vbs_launcher(data_dir: Path) -> Path:
+    """Write a tiny VBScript wrapper so the worker launches silently at logon with no console flash."""
+    backend_dir, python_exe, args = _worker_paths(data_dir)
+    # Prefer pythonw.exe next to python.exe if present; VBS window style 0 hides console either way.
+    py_path = Path(python_exe)
+    pythonw = py_path.with_name("pythonw.exe")
+    exe = str(pythonw if pythonw.is_file() else py_path)
+    cmd = f'"{exe}" {args}'.replace('"', '""')
+    cwd = str(backend_dir).replace('"', '""')
+
+    vbs_path = data_dir / "start-worker.vbs"
+    data_dir.mkdir(parents=True, exist_ok=True)
+    vbs_path.write_text(
+        'Set sh = CreateObject("WScript.Shell")\r\n'
+        f'sh.CurrentDirectory = "{cwd}"\r\n'
+        f'sh.Run "{cmd}", 0, False\r\n',
+        encoding="utf-8",
+    )
+    return vbs_path
+
+
+def start_worker_detached(data_dir: Path) -> None:
+    """Launch the standalone worker process detached from the backend (safe no-op if already locked)."""
+    if os.environ.get("PYTEST_CURRENT_TEST"):
+        return
+    backend_dir, python_exe, _ = _worker_paths(data_dir)
+    cmd = [python_exe, "-m", "app.scheduler.worker", "--data-dir", str(data_dir)]
+    try:
+        if sys.platform == "win32":
+            flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            subprocess.Popen(
+                cmd,
+                cwd=str(backend_dir),
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                stdin=subprocess.DEVNULL,
+                creationflags=flags,
+            )
+        else:
+            subprocess.Popen(
+                cmd,
+                cwd=str(backend_dir),
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                stdin=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+    except Exception:
+        log.exception("Failed to spawn detached worker process")
 
 
 def is_os_service_installed() -> bool:
@@ -30,46 +83,39 @@ def is_os_service_installed() -> bool:
         return False
     if sys.platform == "win32":
         try:
-            proc = subprocess.run(
-                ["schtasks", "/Query", "/TN", WINDOWS_TASK_NAME],
-                capture_output=True, text=True, timeout=10,
-            )
-            return proc.returncode == 0
-        except Exception:
+            import winreg
+
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, WINDOWS_RUN_KEY, 0, winreg.KEY_READ) as key:
+                val, _ = winreg.QueryValueEx(key, WINDOWS_RUN_VALUE)
+                return bool(val)
+        except OSError:
             return False
     unit = Path.home() / ".config" / "systemd" / "user" / LINUX_UNIT_NAME
     return unit.is_file()
 
 
 def install_os_service(data_dir: Path) -> tuple[bool, str]:
-    """Register the always-on background worker to start at user login."""
+    """Register the always-on background worker to start at user login (no admin required)."""
     if os.environ.get("PYTEST_CURRENT_TEST"):
         return True, "Skipped OS service registration during pytest."
 
-    python_exe, args = _worker_command(data_dir)
     if sys.platform == "win32":
-        backend_dir = Path(__file__).resolve().parents[2]
-        tr = f'cmd /c cd /d "{backend_dir}" && "{python_exe}" {args}'
         try:
-            proc = subprocess.run(
-                [
-                    "schtasks", "/Create", "/F",
-                    "/TN", WINDOWS_TASK_NAME,
-                    "/SC", "ONLOGON",
-                    "/TR", tr,
-                ],
-                capture_output=True, text=True, timeout=15,
-            )
-            if proc.returncode == 0:
-                return True, f"Registered Windows Task Scheduler job '{WINDOWS_TASK_NAME}' (runs at logon)."
-            return False, (proc.stderr or proc.stdout or "schtasks failed").strip()
-        except Exception as exc:
-            return False, str(exc)
+            import winreg
+
+            vbs_path = _write_windows_vbs_launcher(data_dir)
+            cmd = f'wscript.exe "{vbs_path}"'
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, WINDOWS_RUN_KEY, 0, winreg.KEY_SET_VALUE) as key:
+                winreg.SetValueEx(key, WINDOWS_RUN_VALUE, 0, winreg.REG_SZ, cmd)
+            start_worker_detached(data_dir)
+            return True, "Registered INTEK-PI Background Worker to start at Windows logon and started it now."
+        except OSError as exc:
+            return False, f"Could not register Windows logon entry: {exc}"
 
     # Linux: systemd user service
+    backend_dir, python_exe, args = _worker_paths(data_dir)
     unit_dir = Path.home() / ".config" / "systemd" / "user"
     unit_dir.mkdir(parents=True, exist_ok=True)
-    backend_dir = Path(__file__).resolve().parents[2]
     unit_path = unit_dir / LINUX_UNIT_NAME
     unit_path.write_text(
         f"""[Unit]
@@ -91,6 +137,8 @@ WantedBy=default.target
     if shutil.which("systemctl"):
         subprocess.run(["systemctl", "--user", "daemon-reload"], capture_output=True, timeout=10)
         subprocess.run(["systemctl", "--user", "enable", "--now", LINUX_UNIT_NAME], capture_output=True, timeout=10)
+    else:
+        start_worker_detached(data_dir)
     return True, f"Installed systemd user unit at {unit_path}. Run 'loginctl enable-linger $USER' to keep running after logout."
 
 
@@ -100,18 +148,20 @@ def uninstall_os_service() -> tuple[bool, str]:
 
     if sys.platform == "win32":
         try:
-            proc = subprocess.run(
-                ["schtasks", "/Delete", "/F", "/TN", WINDOWS_TASK_NAME],
-                capture_output=True, text=True, timeout=15,
-            )
-            if proc.returncode == 0:
-                return True, f"Removed Windows Task Scheduler job '{WINDOWS_TASK_NAME}'."
-            return False, (proc.stderr or proc.stdout or "Task not found").strip()
-        except Exception as exc:
-            return False, str(exc)
+            import winreg
 
-    unit_path = Path.home() / ".config" / "systemd" / "user" / LINUX_UNIT_NAME
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, WINDOWS_RUN_KEY, 0, winreg.KEY_SET_VALUE) as key:
+                try:
+                    winreg.DeleteValue(key, WINDOWS_RUN_VALUE)
+                except FileNotFoundError:
+                    pass
+            return True, "Removed INTEK-PI Background Worker from Windows logon startup."
+        except OSError as exc:
+            return False, f"Could not remove Windows logon entry: {exc}"
+
+    unit_path = Path.home() / ".config" / "systemd" / "user"
+    unit_file = unit_path / LINUX_UNIT_NAME
     if shutil.which("systemctl"):
         subprocess.run(["systemctl", "--user", "disable", "--now", LINUX_UNIT_NAME], capture_output=True, timeout=10)
-    unit_path.unlink(missing_ok=True)
+    unit_file.unlink(missing_ok=True)
     return True, f"Removed systemd user unit {LINUX_UNIT_NAME}."
