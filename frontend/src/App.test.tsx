@@ -113,12 +113,20 @@ describe("desktop UI", () => {
     await waitFor(() => expect(screen.getByText("Lost contact with the local backend")).toBeInTheDocument());
   });
 
-  it("navigates to an unbuilt page and shows the empty state", async () => {
+  it("navigates to Integrations from the sidebar", async () => {
     getBackendStatus.mockResolvedValue(READY);
-    mockFetch({ "/api/v1/health": health, "/api/v1/overview": overview });
+    mockFetch({
+      "/api/v1/health": health,
+      "/api/v1/overview": overview,
+      "/api/v1/exports/destinations": [],
+      "/api/v1/exports/google/status": { connected: false, has_client_config: false, account_email: null, scopes: [], offline_mode: false },
+      "/api/v1/exports/profiles": [],
+      "/api/v1/exports/approvals?status=awaiting_approval": [],
+      "/api/v1/exports/audit": [],
+    });
     renderApp();
     await userEvent.click(screen.getByRole("link", { name: "Integrations" }));
-    expect(await screen.findByText(/Integrations: coming in a later milestone/)).toBeInTheDocument();
+    expect(await screen.findByText(/Integrations & Export Destinations/)).toBeInTheDocument();
   });
 });
 

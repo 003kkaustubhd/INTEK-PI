@@ -6,6 +6,7 @@ import { DashboardsPage } from "@/pages/DashboardsPage";
 import { DataProcessingPage } from "@/pages/DataProcessingPage";
 import { DocumentManagerPage } from "@/pages/DocumentManagerPage";
 import { EmailManagerPage } from "@/pages/EmailManagerPage";
+import { IntegrationsPage } from "@/pages/IntegrationsPage";
 import { KpiAnalyticsPage } from "@/pages/KpiAnalyticsPage";
 import { ReportsPage } from "@/pages/ReportsPage";
 import { ComingSoonPage } from "@/pages/ComingSoonPage";
@@ -24,6 +25,7 @@ export function App() {
         <Route path="reports" element={<ReportsPage />} />
         <Route path="dashboards" element={<DashboardsPage />} />
         <Route path="automation" element={<AutomationPage />} />
+        <Route path="integrations" element={<IntegrationsPage />} />
         <Route path="settings" element={<SettingsPage />} />
         {NAV_ITEMS.filter((n) => n.milestone).map((n) => (
           <Route key={n.path} path={n.path.slice(1)} element={<ComingSoonPage item={n} />} />

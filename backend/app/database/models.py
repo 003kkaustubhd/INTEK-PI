@@ -353,3 +353,64 @@ class WorkerHeartbeat(Base):
     scheduled_jobs_json: Mapped[str] = mapped_column(String, default="[]")
     disk_free_mb: Mapped[int] = mapped_column(Integer, default=0)
     os_service_installed: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class ExportProfile(Base):
+    __tablename__ = "export_profiles"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String, unique=True)
+    destination_id: Mapped[str] = mapped_column(String)
+    config_json: Mapped[str] = mapped_column(String)
+    tables_json: Mapped[str] = mapped_column(String)
+    excluded_fields_json: Mapped[str] = mapped_column(String, default="[]")
+    anonymize_mode: Mapped[str] = mapped_column(String, default="none")
+    auto_approve: Mapped[int] = mapped_column(Integer, default=0)
+    approval_expiry_hours: Mapped[int] = mapped_column(Integer, default=72)
+    last_remote_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    last_remote_url: Mapped[str | None] = mapped_column(String, nullable=True)
+    last_exported_at: Mapped[str | None] = mapped_column(String, nullable=True)
+    created_at: Mapped[str] = mapped_column(String)
+    updated_at: Mapped[str] = mapped_column(String)
+
+
+class ExportApproval(Base):
+    __tablename__ = "export_approvals"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    profile_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    profile_name: Mapped[str] = mapped_column(String)
+    destination_id: Mapped[str] = mapped_column(String)
+    run_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    status: Mapped[str] = mapped_column(String)  # awaiting_approval | approved | published | rejected | expired | superseded | failed
+    payload_hash: Mapped[str] = mapped_column(String)
+    preview_json: Mapped[str] = mapped_column(String)
+    config_json: Mapped[str] = mapped_column(String)
+    tables_json: Mapped[str] = mapped_column(String)
+    excluded_fields_json: Mapped[str] = mapped_column(String)
+    anonymize_mode: Mapped[str] = mapped_column(String)
+    remote_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    remote_url: Mapped[str | None] = mapped_column(String, nullable=True)
+    looker_url: Mapped[str | None] = mapped_column(String, nullable=True)
+    error_message: Mapped[str | None] = mapped_column(String, nullable=True)
+    created_at: Mapped[str] = mapped_column(String)
+    expires_at: Mapped[str] = mapped_column(String)
+    decided_at: Mapped[str | None] = mapped_column(String, nullable=True)
+
+
+class ExportAuditLog(Base):
+    __tablename__ = "export_audit_log"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    ts: Mapped[str] = mapped_column(String)
+    action: Mapped[str] = mapped_column(String)  # export | approve | reject | unpublish | disconnect
+    destination_id: Mapped[str] = mapped_column(String)
+    profile_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    profile_name: Mapped[str] = mapped_column(String)
+    fields_json: Mapped[str] = mapped_column(String)
+    row_count: Mapped[int] = mapped_column(Integer, default=0)
+    payload_hash: Mapped[str | None] = mapped_column(String, nullable=True)
+    status: Mapped[str] = mapped_column(String)
+    remote_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    remote_url: Mapped[str | None] = mapped_column(String, nullable=True)
+    error_message: Mapped[str | None] = mapped_column(String, nullable=True)

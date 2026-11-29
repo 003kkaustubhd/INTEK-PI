@@ -17,6 +17,7 @@ from app.api import (
     analytics,
     automation,
     dashboards,
+    exports,
     gmail,
     health,
     imports,
@@ -29,6 +30,8 @@ from app.api import (
 from app.core.app_settings import log_activity
 from app.core.config import Settings
 from app.database.engine import create_db_engine, init_database
+from app.exporters.google_auth import GoogleExportCredentialStore
+from app.exporters.registry import create_default_registry
 from app.importers.watcher import FolderWatcherManager
 from app.integrations.gmail.credentials import KeyringCredentialStore
 from app.integrations.gmail.service import GmailService
@@ -46,6 +49,8 @@ def create_app(settings: Settings) -> FastAPI:
         app.state.session_factory = sessionmaker(engine, expire_on_commit=False)
         app.state.gmail_store = KeyringCredentialStore()
         app.state.gmail_service = GmailService(app.state.gmail_store)
+        app.state.export_google_store = GoogleExportCredentialStore()
+        app.state.export_registry = create_default_registry(app.state.export_google_store)
         watcher = FolderWatcherManager(app.state.session_factory, settings.data_dir)
         app.state.watcher = watcher
         watcher.start()
@@ -105,4 +110,5 @@ def create_app(settings: Settings) -> FastAPI:
     app.include_router(watched_folders.router, prefix="/api/v1", dependencies=protected)
     app.include_router(gmail.router, prefix="/api/v1", dependencies=protected)
     app.include_router(automation.router, prefix="/api/v1", dependencies=protected)
+    app.include_router(exports.router, prefix="/api/v1", dependencies=protected)
     return app

@@ -179,6 +179,7 @@ def run_recipe(
     dry_run: bool = False,
     resume_run_id: int | None = None,
     gmail_service: GmailService | None = None,
+    export_registry: Any | None = None,
     stability_seconds: float = 0.0,
     min_disk_free_bytes: int = MIN_DISK_FREE_BYTES,
     stage_hook: Callable[[str], None] | None = None,
@@ -822,7 +823,7 @@ def run_recipe(
             logs_list.append(f"[{now_iso()}] Stage report done: {len(outputs_list)} report(s) generated.")
             _save_progress("export")
 
-        # ── STAGE 7: EXPORT (M8A stub; skipped on dry_run) ────────────────────────
+        # ── STAGE 7: EXPORT (M8A: local executes immediately; cloud queues for approval) ──
         if stages["export"]["status"] != "done":
             stages["export"]["status"] = "running"
             stages["export"]["started_at"] = now_iso()
@@ -830,11 +831,28 @@ def run_recipe(
             if stage_hook:
                 stage_hook("export")
 
+            profile_ids: list[int] = [int(x) for x in (exports_cfg.get("profile_ids") or [])]
             profiles_cfg = exports_cfg.get("profiles") or []
             if dry_run:
                 export_results.append({"status": "skipped_dry_run", "note": "Dry run skips all exports."})
             else:
+                from app.database.models import ExportProfile
+                from app.exporters.google_auth import GoogleExportCredentialStore
+                from app.exporters.registry import create_default_registry, queue_or_execute_profile_export
+
+                reg = export_registry or create_default_registry(GoogleExportCredentialStore())
+                if profile_ids:
+                    with session_factory.begin() as s:
+                        for pid in profile_ids:
+                            prof = s.get(ExportProfile, pid)
+                            if prof is None:
+                                continue
+                            res_dict = queue_or_execute_profile_export(
+                                s, reg, prof, data_dir=data_dir, offline_mode=offline_mode, run_id=run_id
+                            )
+                            export_results.append(res_dict)
                 for prof in profiles_cfg:
+                    # Backward-compatible inline profile stubs from M7
                     kind = prof.get("kind", "local")
                     export_results.append(
                         {
@@ -847,7 +865,7 @@ def run_recipe(
             stages["export"]["status"] = "done"
             stages["export"]["finished_at"] = now_iso()
             stages["export"]["summary"] = {"dry_run": dry_run, "exports": len(export_results)}
-            logs_list.append(f"[{now_iso()}] Stage export done (dry_run={dry_run}).")
+            logs_list.append(f"[{now_iso()}] Stage export done (dry_run={dry_run}, {len(export_results)} export(s)).")
 
         final_status = "completed_with_warnings" if (quarantined_count > 0 or failed_count > 0) else "completed"
         with session_factory.begin() as s:

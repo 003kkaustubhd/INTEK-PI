@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/common/Button";
 import { Card, CardTitle } from "@/components/common/Card";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
+import { ExportToDropdown } from "@/components/common/ExportToDropdown";
 import { EmptyState, ErrorState, LoadingState, StatusPill } from "@/components/common/States";
 import { useBackendReady } from "@/hooks/useBackend";
 import {
@@ -145,6 +146,7 @@ export function ReportsPage() {
           <Button variant="outline" disabled={gen.isPending} onClick={() => gen.mutate({ format: "pdf", template_id: templateId })}>
             <FileText className="h-4 w-4" aria-hidden /> Generate PDF summary
           </Button>
+          <ExportToDropdown />
         </div>
       </Card>
 

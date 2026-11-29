@@ -31,6 +31,6 @@ export const NAV_ITEMS: NavItem[] = [
   { path: "/reports", label: "Reports", icon: FileSpreadsheet },
   { path: "/dashboards", label: "Dashboards", icon: PieChart },
   { path: "/automation", label: "Automation", icon: Clock },
-  { path: "/integrations", label: "Integrations", icon: Plug, milestone: "M8A", blurb: "Export destinations such as Looker Studio." },
+  { path: "/integrations", label: "Integrations", icon: Plug },
   { path: "/settings", label: "Settings", icon: Settings },
 ];

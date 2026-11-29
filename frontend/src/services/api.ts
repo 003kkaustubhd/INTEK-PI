@@ -829,3 +829,145 @@ export const wizardComplete = (body: {
     z.object({ recipe: AutomationRecipeSchema, worker_registered: z.boolean(), worker_message: z.string() }),
     { method: "POST", body },
   );
+
+// ---- Export Destinations (M8A) ------------------------------------------------------------
+export const ExportDestinationSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string(),
+  group: z.enum(["local", "cloud"]),
+  requires_internet: z.boolean(),
+  requires_approval: z.boolean(),
+  auth_type: z.enum(["none", "google_oauth"]),
+  supports_delete: z.boolean(),
+  supports_live_refresh: z.boolean(),
+  status: z.object({
+    available: z.boolean(),
+    reason: z.string().nullable(),
+    connected: z.boolean(),
+    account_email: z.string().nullable(),
+  }),
+});
+export type ExportDestinationInfo = z.infer<typeof ExportDestinationSchema>;
+
+export const ExportPreviewSchema = z.object({
+  destination_id: z.string(),
+  destination_name: z.string(),
+  group: z.enum(["local", "cloud"]),
+  requires_approval: z.boolean(),
+  target_summary: z.string(),
+  remote_storage_note: z.string(),
+  tables: z.array(
+    z.object({
+      name: z.string(),
+      columns: z.array(z.string()),
+      row_count: z.number(),
+      sample_rows: z.array(z.array(z.unknown())),
+    }),
+  ),
+  total_rows: z.number(),
+  fields_included: z.array(z.string()),
+  excluded_fields: z.array(z.string()),
+  anonymize_mode: z.string(),
+  payload_hash: z.string(),
+});
+export type ExportPreview = z.infer<typeof ExportPreviewSchema>;
+
+export const ExportResultSchema = z.object({
+  destination_id: z.string(),
+  status: z.string(),
+  remote_id: z.string().nullable(),
+  remote_url: z.string().nullable(),
+  looker_url: z.string().nullable(),
+  local_paths: z.array(z.string()),
+  row_count: z.number(),
+  payload_hash: z.string().nullable(),
+  error_message: z.string().nullable(),
+});
+export type ExportResult = z.infer<typeof ExportResultSchema>;
+
+export const ExportProfileSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  destination_id: z.string(),
+  config: z.record(z.string(), z.unknown()),
+  tables: z.array(z.string()),
+  excluded_fields: z.array(z.string()),
+  anonymize_mode: z.string(),
+  auto_approve: z.boolean(),
+  approval_expiry_hours: z.number(),
+  last_remote_id: z.string().nullable(),
+  last_remote_url: z.string().nullable(),
+  last_exported_at: z.string().nullable(),
+  created_at: z.string(),
+  updated_at: z.string(),
+});
+export type ExportProfile = z.infer<typeof ExportProfileSchema>;
+
+export const ExportApprovalSchema = z.object({
+  id: z.number(),
+  profile_id: z.number().nullable(),
+  profile_name: z.string(),
+  destination_id: z.string(),
+  run_id: z.number().nullable(),
+  status: z.string(),
+  payload_hash: z.string(),
+  preview: ExportPreviewSchema,
+  remote_id: z.string().nullable(),
+  remote_url: z.string().nullable(),
+  looker_url: z.string().nullable(),
+  error_message: z.string().nullable(),
+  created_at: z.string(),
+  expires_at: z.string(),
+  decided_at: z.string().nullable(),
+});
+export type ExportApproval = z.infer<typeof ExportApprovalSchema>;
+
+export const ExportAuditSchema = z.object({
+  id: z.number(),
+  ts: z.string(),
+  action: z.string(),
+  destination_id: z.string(),
+  profile_id: z.number().nullable(),
+  profile_name: z.string(),
+  fields: z.array(z.string()),
+  row_count: z.number(),
+  payload_hash: z.string().nullable(),
+  status: z.string(),
+  remote_id: z.string().nullable(),
+  remote_url: z.string().nullable(),
+  error_message: z.string().nullable(),
+});
+export type ExportAudit = z.infer<typeof ExportAuditSchema>;
+
+export const GoogleExportStatusSchema = z.object({
+  connected: z.boolean(),
+  has_client_config: z.boolean(),
+  account_email: z.string().nullable(),
+  scopes: z.array(z.string()),
+  offline_mode: z.boolean(),
+});
+
+export const fetchExportDestinations = () => apiFetch("/exports/destinations", z.array(ExportDestinationSchema));
+export const fetchGoogleExportStatus = () => apiFetch("/exports/google/status", GoogleExportStatusSchema);
+export const saveGoogleExportClientConfig = (client_config_json: string) =>
+  apiFetch("/exports/google/client-config", GoogleExportStatusSchema, { method: "POST", body: { client_config_json } });
+export const connectGoogleExport = () => apiFetch("/exports/google/connect", GoogleExportStatusSchema, { method: "POST" });
+export const disconnectGoogleExport = () => apiFetch("/exports/google/disconnect", GoogleExportStatusSchema, { method: "POST" });
+export const fetchExportProfiles = () => apiFetch("/exports/profiles", z.array(ExportProfileSchema));
+export const createExportProfile = (body: Record<string, unknown>) =>
+  apiFetch("/exports/profiles", ExportProfileSchema, { method: "POST", body });
+export const deleteExportProfile = (id: number) => apiFetch(`/exports/profiles/${id}`, z.undefined(), { method: "DELETE" });
+export const unpublishExportProfile = (id: number) =>
+  apiFetch(`/exports/profiles/${id}/unpublish`, z.object({ unpublished: z.boolean(), message: z.string() }), { method: "POST" });
+export const previewExport = (body: Record<string, unknown>) =>
+  apiFetch("/exports/preview", ExportPreviewSchema, { method: "POST", body });
+export const executeExport = (body: Record<string, unknown>) =>
+  apiFetch("/exports/execute", ExportResultSchema, { method: "POST", body });
+export const fetchExportApprovals = (status = "awaiting_approval") =>
+  apiFetch(`/exports/approvals?status=${encodeURIComponent(status)}`, z.array(ExportApprovalSchema));
+export const approveExportRequest = (id: number) =>
+  apiFetch(`/exports/approvals/${id}/approve`, ExportApprovalSchema, { method: "POST" });
+export const rejectExportRequest = (id: number) =>
+  apiFetch(`/exports/approvals/${id}/reject`, ExportApprovalSchema, { method: "POST" });
+export const fetchExportAudit = () => apiFetch("/exports/audit", z.array(ExportAuditSchema));

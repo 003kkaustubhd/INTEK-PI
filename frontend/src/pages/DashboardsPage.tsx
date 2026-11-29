@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { PlotlyChart } from "@/components/charts/PlotlyChart";
 import { Button } from "@/components/common/Button";
 import { Card } from "@/components/common/Card";
+import { ExportToDropdown } from "@/components/common/ExportToDropdown";
 import { EmptyState, ErrorState, LoadingState } from "@/components/common/States";
 import {
   exportStandaloneHtmlDashboard,
@@ -177,6 +178,7 @@ export function DashboardsPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <ExportToDropdown />
           <Button
             variant="outline"
             size="sm"

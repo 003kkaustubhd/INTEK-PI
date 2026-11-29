@@ -4,6 +4,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.config import Settings
+from app.exporters.google_auth import GoogleExportCredentialStore
+from app.exporters.registry import create_default_registry
 from app.integrations.gmail.credentials import KeyringCredentialStore
 from app.integrations.gmail.service import GmailService
 from app.main import create_app
@@ -40,4 +42,7 @@ def client(settings):
         store = KeyringCredentialStore(backend=InMemorySecretBackend())
         c.app.state.gmail_store = store
         c.app.state.gmail_service = GmailService(store)
+        exp_store = GoogleExportCredentialStore(backend=InMemorySecretBackend())
+        c.app.state.export_google_store = exp_store
+        c.app.state.export_registry = create_default_registry(exp_store)
         yield c

@@ -396,6 +396,7 @@ def trigger_recipe_run(recipe_id: int, body: RunRequest, request: Request) -> Ru
         trigger_type="dry_run" if body.dry_run else "manual",
         dry_run=body.dry_run,
         gmail_service=request.app.state.gmail_service,
+        export_registry=request.app.state.export_registry,
     )
     with request.app.state.session_factory() as s:
         run = s.get(AutomationRun, run_id)

@@ -37,7 +37,7 @@ def test_health_ok_with_token(client):
     assert r.status_code == 200
     body = r.json()
     assert body["status"] == "ok"
-    assert body["database"] == {"ok": True, "journal_mode": "wal", "schema_version": 7}
+    assert body["database"] == {"ok": True, "journal_mode": "wal", "schema_version": 8}
     assert body["uptime_seconds"] >= 0
 
 

@@ -349,6 +349,65 @@ def _v7_automation(conn: Connection) -> None:
     )
 
 
+def _v8_export_destinations(conn: Connection) -> None:
+    conn.exec_driver_sql(
+        "CREATE TABLE export_profiles ("
+        " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        " name TEXT NOT NULL UNIQUE,"
+        " destination_id TEXT NOT NULL,"
+        " config_json TEXT NOT NULL,"
+        " tables_json TEXT NOT NULL,"
+        " excluded_fields_json TEXT NOT NULL DEFAULT '[]',"
+        " anonymize_mode TEXT NOT NULL DEFAULT 'none',"
+        " auto_approve INTEGER NOT NULL DEFAULT 0,"
+        " approval_expiry_hours INTEGER NOT NULL DEFAULT 72,"
+        " last_remote_id TEXT,"
+        " last_remote_url TEXT,"
+        " last_exported_at TEXT,"
+        " created_at TEXT NOT NULL,"
+        " updated_at TEXT NOT NULL)"
+    )
+    conn.exec_driver_sql(
+        "CREATE TABLE export_approvals ("
+        " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        " profile_id INTEGER,"
+        " profile_name TEXT NOT NULL,"
+        " destination_id TEXT NOT NULL,"
+        " run_id INTEGER,"
+        " status TEXT NOT NULL,"
+        " payload_hash TEXT NOT NULL,"
+        " preview_json TEXT NOT NULL,"
+        " config_json TEXT NOT NULL,"
+        " tables_json TEXT NOT NULL,"
+        " excluded_fields_json TEXT NOT NULL,"
+        " anonymize_mode TEXT NOT NULL,"
+        " remote_id TEXT,"
+        " remote_url TEXT,"
+        " looker_url TEXT,"
+        " error_message TEXT,"
+        " created_at TEXT NOT NULL,"
+        " expires_at TEXT NOT NULL,"
+        " decided_at TEXT)"
+    )
+    conn.exec_driver_sql("CREATE INDEX ix_export_approvals_status ON export_approvals(status)")
+    conn.exec_driver_sql(
+        "CREATE TABLE export_audit_log ("
+        " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        " ts TEXT NOT NULL,"
+        " action TEXT NOT NULL,"
+        " destination_id TEXT NOT NULL,"
+        " profile_id INTEGER,"
+        " profile_name TEXT NOT NULL,"
+        " fields_json TEXT NOT NULL,"
+        " row_count INTEGER NOT NULL DEFAULT 0,"
+        " payload_hash TEXT,"
+        " status TEXT NOT NULL,"
+        " remote_id TEXT,"
+        " remote_url TEXT,"
+        " error_message TEXT)"
+    )
+
+
 MIGRATIONS: list[Callable[[Connection], None]] = [
     _v1_initial,
     _v2_imported_files,
@@ -357,6 +416,7 @@ MIGRATIONS: list[Callable[[Connection], None]] = [
     _v5_watched_folders,
     _v6_gmail_connector,
     _v7_automation,
+    _v8_export_destinations,
 ]
 LATEST_VERSION = len(MIGRATIONS)
 
