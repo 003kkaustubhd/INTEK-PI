@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "KPI Intelligence",
+  "productName": "INTEK-PI",
   "version": "0.1.0",
-  "identifier": "com.intek.kpiintelligence",
+  "identifier": "com.intek.intekpi",
   "build": {
     "beforeDevCommand": "npm --prefix frontend run dev",
     "devUrl": "http://localhost:1420",
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "KPI Intelligence",
+        "title": "INTEK-PI",
         "width": 1280,
         "height": 800,
         "minWidth": 960,

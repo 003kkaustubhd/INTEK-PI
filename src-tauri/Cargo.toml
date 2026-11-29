@@ -1,12 +1,12 @@
 [package]
-name = "kpi-intelligence"
+name = "intek-pi"
 version = "0.1.0"
-description = "KPI Intelligence desktop shell"
-authors = ["KPI Intelligence"]
+description = "INTEK-PI desktop shell"
+authors = ["INTEK-PI"]
 edition = "2024"
 
 [lib]
-name = "kpi_intelligence_lib"
+name = "intek_pi_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

@@ -1,6 +1,6 @@
-// Dev-only: print the visible text of the KPI Intelligence window via WebView2's local debug port (9333).
+// Dev-only: print the visible text of the INTEK-PI window via WebView2's local debug port (9333).
 const targets = await (await fetch("http://127.0.0.1:9333/json")).json();
-const page = targets.find((t) => t.type === "page" && (t.title === "KPI Intelligence" || /tauri\.localhost|localhost:1420/.test(t.url)));
+const page = targets.find((t) => t.type === "page" && (t.title === "INTEK-PI" || /tauri\.localhost|localhost:1420/.test(t.url)));
 if (!page) { console.log("NO_KPI_PAGE"); process.exit(0); }
 const ws = new WebSocket(page.webSocketDebuggerUrl);
 await new Promise((r) => (ws.onopen = r));

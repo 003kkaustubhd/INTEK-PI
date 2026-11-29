@@ -136,7 +136,7 @@ describe("DashboardsPage (M5)", () => {
               template_id: null,
               template_name: "Interactive HTML Dashboard",
               format: "html",
-              title: "KPI Intelligence — Interactive Dashboard",
+              title: "INTEK-PI — Interactive Dashboard",
               output_path: "C:/data/reports/kpi_dashboard_1.html",
               sha256: "a".repeat(64),
               size_bytes: 1450000,

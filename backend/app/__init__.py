@@ -1,3 +1,3 @@
-"""KPI Intelligence backend."""
+"""INTEK-PI backend."""
 
 __version__ = "0.1.0"

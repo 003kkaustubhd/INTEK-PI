@@ -58,7 +58,7 @@ def create_app(settings: Settings) -> FastAPI:
 
     # No /docs or /openapi.json: they would be unauthenticated endpoints.
     app = FastAPI(
-        title="KPI Intelligence",
+        title="INTEK-PI",
         version=__version__,
         docs_url=None,
         redoc_url=None,

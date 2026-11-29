@@ -48,7 +48,7 @@ export function ReportsPage() {
   // Template creator form state
   const [tName, setTName] = useState("");
   const [tTitle, setTTitle] = useState("");
-  const [tBrand, setTBrand] = useState("KPI Intelligence · Local-First Analytics");
+  const [tBrand, setTBrand] = useState("INTEK-PI · Local-First Analytics");
   const [tSheets, setTSheets] = useState<string[]>([...ALL_SHEETS]);
 
   const gen = useMutation({

@@ -16,7 +16,7 @@ pub fn run() {
             let data_dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&data_dir)?;
             logger::init(data_dir.join("logs"));
-            logger::info("shell_started", "KPI Intelligence shell starting");
+            logger::info("shell_started", "INTEK-PI shell starting");
             app.manage(commands::DataDir(data_dir.clone()));
             backend::start(app.state::<backend::BackendState>().inner().clone(), data_dir);
             Ok(())

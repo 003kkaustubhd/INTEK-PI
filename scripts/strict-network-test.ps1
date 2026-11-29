@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Stricter network test for KPI Intelligence (Windows). Run in an ADMINISTRATOR PowerShell.
+  Stricter network test for INTEK-PI (Windows). Run in an ADMINISTRATOR PowerShell.
 
 .DESCRIPTION
   1. Adds Windows Firewall rules that BLOCK ALL OUTBOUND traffic for this app's programs.
@@ -24,7 +24,7 @@
 param(
   [switch]$BlockWebView2,
   [int]$Seconds = 60,
-  [string]$Exe = (Join-Path $PSScriptRoot '..\src-tauri\target\debug\kpi-intelligence.exe')
+  [string]$Exe = (Join-Path $PSScriptRoot '..\src-tauri\target\debug\intek-pi.exe')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -60,7 +60,7 @@ try {
     Write-Host "BLOCKED outbound: $p"
   }
 
-  Get-Process kpi-intelligence -ErrorAction SilentlyContinue | Stop-Process -Force
+  Get-Process intek-pi -ErrorAction SilentlyContinue | Stop-Process -Force
   $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9333'
   $app = Start-Process -FilePath $Exe -PassThru
   Write-Host "Launched app (pid $($app.Id)); observing for $Seconds s..."
@@ -84,7 +84,7 @@ try {
   $leaks = @($seen | Where-Object { $_ -match '\[Established\]' })
 
   # Is the app still fully working with the internet cut off?
-  $log = Get-Content "$env:APPDATA\com.intek.kpiintelligence\logs\shell.log" -ErrorAction SilentlyContinue
+  $log = Get-Content "$env:APPDATA\com.intek.intekpi\logs\shell.log" -ErrorAction SilentlyContinue
   $ready = [bool]($log | Select-String 'backend_ready' | Select-Object -Last 1)
   $uiText = ''
   $node = Get-Command node -ErrorAction SilentlyContinue
@@ -105,7 +105,7 @@ try {
   if (-not $BlockWebView2) { Write-Host "`nNote: without -BlockWebView2 the Microsoft WebView2 runtime is allowed out, so Established connections from msedgewebview2 are expected (see docs/decisions.md)." -ForegroundColor Yellow }
 }
 finally {
-  Get-Process kpi-intelligence -ErrorAction SilentlyContinue | Stop-Process -Force
+  Get-Process intek-pi -ErrorAction SilentlyContinue | Stop-Process -Force
   Start-Sleep -Seconds 2
   Get-CimInstance Win32_Process -Filter "Name='python.exe'" | Where-Object { $_.CommandLine -like '*-m app*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
   Remove-Rules

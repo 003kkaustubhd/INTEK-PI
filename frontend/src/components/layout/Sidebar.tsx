@@ -7,7 +7,7 @@ export function Sidebar() {
     <nav aria-label="Main" className="flex h-full w-56 shrink-0 flex-col border-r border-border bg-sidebar">
       <div className="flex h-14 items-center gap-2 px-4 font-semibold">
         <span className="inline-block h-6 w-6 rounded-md bg-primary" aria-hidden />
-        KPI Intelligence
+        INTEK-PI
       </div>
       <ul className="flex-1 space-y-0.5 overflow-y-auto px-2 py-2">
         {NAV_ITEMS.map(({ path, label, icon: Icon }) => (

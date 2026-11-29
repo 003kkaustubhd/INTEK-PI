@@ -1,9 +1,9 @@
-# KPI Intelligence: Project Rules
+# INTEK-PI: Project Rules
 
 Persistent rules for every session. Read this first. Milestone-specific tasks arrive as separate prompts.
 
 ## Product
-KPI Intelligence is a local-first, cross-platform (Windows 10/11, Linux) desktop app for employee KPI reporting.
+INTEK-PI is a local-first, cross-platform (Windows 10/11, Linux) desktop app for employee KPI reporting.
 Pipeline: ingest files (manual import, watched folders, or scheduled Gmail attachment download) -> extract -> clean/validate -> map columns to a standard KPI schema -> consolidate -> calculate KPIs -> Excel/CSV reports -> offline interactive dashboards -> optional, user-approved publishing to Looker Studio (via Google Sheets/BigQuery).
 Target users: HR teams, managers, analysts. Intended to become a commercial product.
 **Local-first by design.** All reading, processing, storage and dashboards happen on the user's PC. Internet traffic is limited to: (1) **Gmail import**, a core required feature, inbound and read-only via the official Gmail API; (2) **Export destinations**, a built-in feature where the user picks a destination from an "Export to" dropdown. Destinations are either **local** (files or a local database for BI tools on the same machine, no internet) or **cloud** (Looker Studio via Google Sheets/BigQuery first; others later), and cloud exports need explicit user approval. Nothing else touches the internet: no telemetry, analytics or auto-update. A master **Offline mode** switch blocks all internet traffic on demand.

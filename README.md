@@ -1,4 +1,4 @@
-# KPI Intelligence
+# INTEK-PI
 
 Local-first desktop app for employee KPI reporting (Windows 10/11 and Linux). Your data is
 read, processed and stored on your own PC. See [`GEMINI.md`](GEMINI.md) for product rules and
@@ -59,10 +59,10 @@ npm run dev        # from the repository root: starts Vite, compiles Rust, opens
 The first run compiles the Rust dependencies (a few minutes). The app starts the backend
 itself; you never start a server by hand.
 
-Data and logs live in the OS app-data folder for `com.intek.kpiintelligence`:
+Data and logs live in the OS app-data folder for `com.intek.intekpi`:
 
-- Windows: `%APPDATA%\com.intek.kpiintelligence\` (database `kpi_intelligence.db`, logs in `logs\`)
-- Linux: `~/.local/share/com.intek.kpiintelligence/`
+- Windows: `%APPDATA%\com.intek.intekpi\` (database `intek_pi.db`, logs in `logs\`)
+- Linux: `~/.local/share/com.intek.intekpi/`
 
 Logs: `logs/backend.log` (rotating, redacted) and `logs/shell.log` (rotating). They never contain
 tokens, request bodies, query strings or personal data.

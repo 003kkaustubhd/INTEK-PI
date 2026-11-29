@@ -23,7 +23,7 @@ from app.core.network import check_egress
 log = logging.getLogger("kpi.gmail.auth")
 
 GMAIL_SCOPES: tuple[str, ...] = ("https://www.googleapis.com/auth/gmail.readonly",)
-KEYRING_SERVICE = "com.intek.kpiintelligence.gmail"
+KEYRING_SERVICE = "com.intek.intekpi.gmail"
 KEY_CLIENT_CONFIG = "oauth_client_config"
 KEY_TOKEN_BUNDLE = "oauth_token_bundle"
 
@@ -227,7 +227,7 @@ def run_oauth_desktop_flow(client_config: dict[str, Any], *, offline_mode: bool)
         access_type="offline",
         prompt="consent",
         open_browser=True,
-        success_message="KPI Intelligence connected to Gmail (read-only). You may close this tab.",
+        success_message="INTEK-PI connected to Gmail (read-only). You may close this tab.",
     )
     return creds
 

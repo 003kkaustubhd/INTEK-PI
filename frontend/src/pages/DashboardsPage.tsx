@@ -111,7 +111,7 @@ export function DashboardsPage() {
         department: department || null,
         employee: employee || null,
         kpi_name: kpiName || null,
-        title: "KPI Intelligence — Interactive Dashboard",
+        title: "INTEK-PI — Interactive Dashboard",
         theme: dark ? "dark" : "light",
       }),
     onSuccess: (item) => {

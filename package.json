@@ -1,8 +1,8 @@
 {
-  "name": "kpi-intelligence",
+  "name": "intek-pi",
   "private": true,
   "version": "0.1.0",
-  "description": "KPI Intelligence monorepo root: runs the Tauri shell. UI lives in frontend/.",
+  "description": "INTEK-PI monorepo root: runs the Tauri shell. UI lives in frontend/.",
   "scripts": {
     "tauri": "tauri",
     "dev": "tauri dev",

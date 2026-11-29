@@ -1,7 +1,7 @@
 [project]
-name = "kpi-intelligence-backend"
+name = "intek-pi-backend"
 version = "0.1.0"
-description = "KPI Intelligence local backend (FastAPI sidecar)"
+description = "INTEK-PI local backend (FastAPI sidecar)"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi",

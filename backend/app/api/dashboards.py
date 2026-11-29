@@ -31,7 +31,7 @@ class HtmlExportRequest(BaseModel):
     department: str | None = None
     employee: str | None = None
     kpi_name: str | None = None
-    title: str = Field(default="KPI Intelligence — Interactive Dashboard", min_length=1, max_length=160)
+    title: str = Field(default="INTEK-PI — Interactive Dashboard", min_length=1, max_length=160)
     theme: Literal["light", "dark"] = "light"
 
 

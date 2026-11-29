@@ -46,7 +46,7 @@ class ReportTemplateOut(BaseModel):
 class ReportTemplateUpsert(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     title: str = Field(min_length=1, max_length=160)
-    branding_text: str = Field(default="KPI Intelligence · Local-First Analytics", max_length=160)
+    branding_text: str = Field(default="INTEK-PI · Local-First Analytics", max_length=160)
     sheets: list[str] = Field(default_factory=lambda: list(ALL_SHEETS))
     kpi_filter: list[str] = Field(default_factory=list)
     include_bom: bool = True
@@ -79,7 +79,7 @@ def ensure_default_template(session: Session) -> ReportTemplate:
     row = ReportTemplate(
         name="Standard KPI Report",
         title="Employee KPI Report",
-        branding_text="KPI Intelligence · Local-First Analytics",
+        branding_text="INTEK-PI · Local-First Analytics",
         sheets_json=json.dumps(list(ALL_SHEETS)),
         kpi_filter_json="[]",
         include_bom=1,

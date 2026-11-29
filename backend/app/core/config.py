@@ -27,7 +27,7 @@ class Settings:
 
     @property
     def db_path(self) -> Path:
-        return self.data_dir / "kpi_intelligence.db"
+        return self.data_dir / "intek_pi.db"
 
     @property
     def log_dir(self) -> Path:

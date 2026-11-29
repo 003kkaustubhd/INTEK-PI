@@ -25,7 +25,7 @@ _MONTH_RE = re.compile(r"^(\d{4}-\d{2})")
 @dataclass(frozen=True)
 class ReportConfig:
     title: str = "Employee KPI Report"
-    branding_text: str = "KPI Intelligence · Local-First Analytics"
+    branding_text: str = "INTEK-PI · Local-First Analytics"
     sheets: tuple[str, ...] = ALL_SHEETS
     kpi_filter: tuple[str, ...] = ()
     utf8_bom: bool = True
