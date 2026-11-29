@@ -495,7 +495,7 @@ def get_worker_health(request: Request) -> WorkerHealthOut:
         active_jobs=hb.active_jobs,
         scheduled_jobs=json.loads(hb.scheduled_jobs_json),
         disk_free_mb=hb.disk_free_mb or free_mb,
-        os_service_installed=bool(hb.os_service_installed) or is_os_service_installed(),
+        os_service_installed=is_os_service_installed(),
     )
 
 
@@ -505,6 +505,9 @@ def api_install_os_service(request: Request) -> dict[str, Any]:
     if not ok:
         raise HTTPException(500, msg)
     with request.app.state.session_factory.begin() as s:
+        hb = s.get(WorkerHeartbeat, "primary")
+        if hb is not None:
+            hb.os_service_installed = 1
         log_activity(s, "automation", "Registered always-on background worker at login")
     return {"installed": True, "message": msg}
 
@@ -515,6 +518,9 @@ def api_uninstall_os_service(request: Request) -> dict[str, Any]:
     if not ok:
         raise HTTPException(500, msg)
     with request.app.state.session_factory.begin() as s:
+        hb = s.get(WorkerHeartbeat, "primary")
+        if hb is not None:
+            hb.os_service_installed = 0
         log_activity(s, "automation", "Unregistered always-on background worker")
     return {"installed": False, "message": msg}
 
