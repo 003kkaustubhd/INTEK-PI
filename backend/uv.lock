@@ -270,6 +270,7 @@ dependencies = [
     { name = "pytesseract" },
     { name = "python-calamine" },
     { name = "python-docx" },
+    { name = "reportlab" },
     { name = "sqlalchemy" },
     { name = "uvicorn" },
 ]
@@ -295,6 +296,7 @@ requires-dist = [
     { name = "pytesseract", specifier = ">=0.3.13" },
     { name = "python-calamine", specifier = ">=0.9.1" },
     { name = "python-docx", specifier = ">=1.2.0" },
+    { name = "reportlab", specifier = ">=5.1.2" },
     { name = "sqlalchemy" },
     { name = "uvicorn" },
 ]

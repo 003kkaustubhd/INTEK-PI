@@ -137,3 +137,33 @@ class MappingReviewRow(Base):
     sample_rows_json: Mapped[str] = mapped_column(String)
     status: Mapped[str] = mapped_column(String)
     reason: Mapped[str] = mapped_column(String)
+
+
+class ReportTemplate(Base):
+    __tablename__ = "report_templates"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String, unique=True)
+    title: Mapped[str] = mapped_column(String)
+    branding_text: Mapped[str] = mapped_column(String)
+    sheets_json: Mapped[str] = mapped_column(String)
+    kpi_filter_json: Mapped[str] = mapped_column(String)
+    include_bom: Mapped[int] = mapped_column(Integer, default=1)
+    is_default: Mapped[int] = mapped_column(Integer, default=0)
+    updated_at: Mapped[str] = mapped_column(String)
+
+
+class ReportHistory(Base):
+    __tablename__ = "report_history"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    template_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    template_name: Mapped[str] = mapped_column(String)
+    format: Mapped[str] = mapped_column(String)
+    title: Mapped[str] = mapped_column(String)
+    output_path: Mapped[str] = mapped_column(String)
+    sha256: Mapped[str] = mapped_column(String)
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    record_count: Mapped[int] = mapped_column(Integer)
+    inputs_json: Mapped[str] = mapped_column(String)
+    created_at: Mapped[str] = mapped_column(String)

@@ -234,3 +234,47 @@ export const fetchFormulas = () => apiFetch("/analytics/formulas", z.array(Formu
 export const saveFormula = (body: { key: string; label: string; expression: string; unit?: string | null; enabled?: boolean }) =>
   apiFetch("/analytics/formulas", FormulaSchema, { method: "POST", body });
 export const deleteFormula = (key: string) => apiFetch(`/analytics/formulas/${key}`, z.undefined(), { method: "DELETE" });
+
+// ---- Reports (M4) --------------------------------------------------------------------------
+export const ReportTemplateSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  title: z.string(),
+  branding_text: z.string(),
+  sheets: z.array(z.string()),
+  kpi_filter: z.array(z.string()),
+  include_bom: z.boolean(),
+  is_default: z.boolean(),
+  updated_at: z.string(),
+});
+export type ReportTemplate = z.infer<typeof ReportTemplateSchema>;
+
+export const ReportHistorySchema = z.object({
+  id: z.number(),
+  template_id: z.number().nullable(),
+  template_name: z.string(),
+  format: z.enum(["xlsx", "csv", "pdf"]),
+  title: z.string(),
+  output_path: z.string(),
+  sha256: z.string(),
+  size_bytes: z.number(),
+  record_count: z.number(),
+  inputs: z.array(z.string()),
+  created_at: z.string(),
+});
+export type ReportHistory = z.infer<typeof ReportHistorySchema>;
+
+export const fetchReportTemplates = () => apiFetch("/reports/templates", z.array(ReportTemplateSchema));
+export const saveReportTemplate = (body: {
+  name: string;
+  title: string;
+  branding_text?: string;
+  sheets: string[];
+  kpi_filter?: string[];
+  include_bom?: boolean;
+}) => apiFetch("/reports/templates", ReportTemplateSchema, { method: "POST", body });
+export const deleteReportTemplate = (id: number) => apiFetch(`/reports/templates/${id}`, z.undefined(), { method: "DELETE" });
+export const generateReport = (body: { format: "xlsx" | "csv" | "pdf"; template_id?: number; utf8_bom?: boolean }) =>
+  apiFetch("/reports/generate", ReportHistorySchema, { method: "POST", body });
+export const fetchReportHistory = () => apiFetch("/reports/history", z.array(ReportHistorySchema));
+export const deleteReportHistory = (id: number) => apiFetch(`/reports/history/${id}`, z.undefined(), { method: "DELETE" });

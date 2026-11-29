@@ -1,5 +1,6 @@
 use crate::backend::{BackendState, BackendStatus};
 use std::path::PathBuf;
+use std::process::Command;
 use tauri::State;
 
 /// App-data directory, remembered so a restart reuses the same folder.
@@ -16,4 +17,31 @@ pub fn get_backend_info(state: State<'_, BackendState>) -> BackendStatus {
 pub fn restart_backend(state: State<'_, BackendState>, dir: State<'_, DataDir>) {
     crate::logger::info("backend_restart_requested", "from the UI");
     state.restart(dir.0.clone());
+}
+
+/// Open a generated report's folder in the OS file manager.
+/// Restricted strictly to paths inside the app's own `reports/` directory.
+#[tauri::command]
+pub fn open_report_folder(path: String, dir: State<'_, DataDir>) -> Result<(), String> {
+    let reports_root = dir.0.join("reports").canonicalize().map_err(|_| "Reports directory does not exist yet.".to_string())?;
+    let target = PathBuf::from(&path).canonicalize().map_err(|_| "Report path not found on disk.".to_string())?;
+    if !target.starts_with(&reports_root) {
+        return Err("Refused: path is outside the app's reports directory.".to_string());
+    }
+    #[cfg(target_os = "windows")]
+    {
+        let mut cmd = Command::new("explorer");
+        if target.is_file() {
+            cmd.arg(format!("/select,{}", target.display()));
+        } else {
+            cmd.arg(&target);
+        }
+        cmd.spawn().map_err(|e| format!("Could not open Explorer: {e}"))?;
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let folder = if target.is_file() { target.parent().unwrap_or(&target) } else { &target };
+        Command::new("xdg-open").arg(folder).spawn().map_err(|e| format!("Could not open file manager: {e}"))?;
+    }
+    Ok(())
 }

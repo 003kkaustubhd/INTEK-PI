@@ -59,3 +59,9 @@ The M2 prompt names PyMuPDF, which is AGPL-3.0. The owner already approved repla
 - Auto-accept for new layouts (`auto_accept_mappings`) is **OFF by default**; new layouts are flagged for one-time user review in Data Processing, and once approved become reusable profiles applied automatically.
 - Safe formula engine (`backend/app/analytics/formulas.py`) uses Python's `ast.parse(..., mode="eval")` with a strict AST node & identifier whitelist (`Actual`, `Target`, `abs`, `min`, `max`, `round`); `eval` and `exec` are never used.
 - No new third-party dependencies were added for M3 (implemented with stdlib + existing SQLAlchemy/Pydantic/React stack).
+## 2026-11-29: M4 Reporting notes
+- Excel workbooks (`openpyxl`) produce all 8 required sheets (`Raw_Data`, `Cleaned_Data`, `Employee_Summary`, `Department_Summary`, `KPI_Analysis`, `Monthly_Trends`, `Dashboard_Data`, `Data_Quality_Report`) with frozen headers, AutoFilter, conditional formatting, totals formulas (`=SUM`/`=AVERAGE`), formula-injection escaping on untrusted text cells, and automatic `write_only=True` streaming for datasets > 5,000 rows (verified on 50,000 rows).
+- CSV bundle export supports UTF-8 with BOM (`utf-8-sig`, default on for Excel) and plain UTF-8.
+- PDF executive summary reports use `reportlab` (BSD, promoted from `samples` dev group to main dependencies).
+- `open_report_folder` Tauri command strictly validates that the canonicalized target path is inside `<app_data>/reports` before invoking Explorer/`xdg-open`.
+- LibreOffice (`soffice`) was not installed on this development machine; workbook compliance was verified by re-opening generated `.xlsx` files with both `openpyxl` and `python-calamine` (independent Rust OOXML reader).

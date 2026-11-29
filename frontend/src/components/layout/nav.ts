@@ -28,7 +28,7 @@ export const NAV_ITEMS: NavItem[] = [
   { path: "/documents", label: "Document Manager", icon: FileText },
   { path: "/processing", label: "Data Processing", icon: Workflow },
   { path: "/analytics", label: "KPI Analytics", icon: TrendingUp },
-  { path: "/reports", label: "Reports", icon: FileSpreadsheet, milestone: "M4", blurb: "Generate Excel, CSV and PDF reports." },
+  { path: "/reports", label: "Reports", icon: FileSpreadsheet },
   { path: "/dashboards", label: "Dashboards", icon: PieChart, milestone: "M5", blurb: "Offline interactive dashboards." },
   { path: "/automation", label: "Automation", icon: Clock, milestone: "M7", blurb: "Recipes, schedules and triggers." },
   { path: "/integrations", label: "Integrations", icon: Plug, milestone: "M8A", blurb: "Export destinations such as Looker Studio." },

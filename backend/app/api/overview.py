@@ -11,6 +11,7 @@ from sqlalchemy import select
 
 from app.api.imports import count_imported
 from app.api.processing import count_processed_documents
+from app.api.reports import count_reports_generated
 from app.core.app_settings import load_settings
 from app.database.models import ActivityLog
 
@@ -50,6 +51,7 @@ def overview(request: Request) -> OverviewResponse:
             counters=Counters(
                 files_imported=count_imported(session),
                 documents_processed=count_processed_documents(session),
+                reports_generated=count_reports_generated(session),
             ),
             gmail=GmailStatus(),
             offline_mode=load_settings(session).offline_mode,

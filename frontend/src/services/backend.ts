@@ -37,6 +37,10 @@ export async function restartBackend(): Promise<void> {
   await invoke("restart_backend");
 }
 
+export async function openReportFolder(path: string): Promise<void> {
+  await invoke("open_report_folder", { path });
+}
+
 let cached: Extract<BackendStatus, { state: "ready" }> | null = null;
 
 async function connection() {

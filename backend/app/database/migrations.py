@@ -135,7 +135,36 @@ def _v3_kpi_engine(conn: Connection) -> None:
     )
 
 
-MIGRATIONS: list[Callable[[Connection], None]] = [_v1_initial, _v2_imported_files, _v3_kpi_engine]
+def _v4_reporting(conn: Connection) -> None:
+    conn.exec_driver_sql(
+        "CREATE TABLE report_templates ("
+        " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        " name TEXT NOT NULL UNIQUE,"
+        " title TEXT NOT NULL,"
+        " branding_text TEXT NOT NULL,"
+        " sheets_json TEXT NOT NULL,"
+        " kpi_filter_json TEXT NOT NULL,"
+        " include_bom INTEGER NOT NULL DEFAULT 1,"
+        " is_default INTEGER NOT NULL DEFAULT 0,"
+        " updated_at TEXT NOT NULL)"
+    )
+    conn.exec_driver_sql(
+        "CREATE TABLE report_history ("
+        " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        " template_id INTEGER,"
+        " template_name TEXT NOT NULL,"
+        " format TEXT NOT NULL,"
+        " title TEXT NOT NULL,"
+        " output_path TEXT NOT NULL,"
+        " sha256 TEXT NOT NULL,"
+        " size_bytes INTEGER NOT NULL,"
+        " record_count INTEGER NOT NULL,"
+        " inputs_json TEXT NOT NULL,"
+        " created_at TEXT NOT NULL)"
+    )
+
+
+MIGRATIONS: list[Callable[[Connection], None]] = [_v1_initial, _v2_imported_files, _v3_kpi_engine, _v4_reporting]
 LATEST_VERSION = len(MIGRATIONS)
 
 

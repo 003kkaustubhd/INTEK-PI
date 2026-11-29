@@ -155,4 +155,5 @@ Versions are from `backend/uv.lock`; licenses read from the installed package me
 | Tesseract OCR (system binary) | OCR engine | Apache-2.0 | Doc | **Not bundled yet.** Must be installed separately; bundling strategy is an open M9 decision |
 | pillow 13.0.0 | Image handling for OCR | MIT-CMU (HPND) | Metadata | Permissive |
 | tauri-plugin-dialog 2.8.4 / @tauri-apps/plugin-dialog 2.8.4 | Native open-file dialog ("Browse files") in Document Manager | MIT OR Apache-2.0 | Metadata | Official Tauri v2 plugin; capability restricted to `dialog:allow-open` only |
-| reportlab 5.1.2, xlwt 1.3.0 | **Sample-file generator only** (`samples` dependency group) | BSD / BSD | Metadata | Dev-only, not shipped. Not on the GEMINI.md list: flagged to owner |
+| reportlab 5.1.2 | Runtime PDF summary report generation (M4) + sample generator | BSD | Metadata | Promoted from `samples` group to runtime dependencies in M4; permissive BSD |
+| xlwt 1.3.0 | **Sample-file generator only** (`samples` dependency group) | BSD | Metadata | Dev-only, not shipped. Not on the GEMINI.md list: flagged to owner |
