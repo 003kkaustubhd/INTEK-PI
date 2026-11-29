@@ -457,3 +457,108 @@ export const exportStandaloneHtmlDashboard = (body: {
   title?: string;
   theme?: "light" | "dark";
 }) => apiFetch("/dashboards/export-html", ReportHistorySchema, { method: "POST", body });
+
+// ---- Watched Folders (M6A) ----------------------------------------------------------------
+export const WatchedFolderSchema = z.object({
+  id: z.number(),
+  path: z.string(),
+  label: z.string(),
+  recursive: z.boolean(),
+  enabled: z.boolean(),
+  include_extensions: z.array(z.string()),
+  include_patterns: z.array(z.string()),
+  exclude_patterns: z.array(z.string()),
+  copy_to_storage: z.boolean(),
+  status: z.string(),
+  last_error: z.string().nullable(),
+  last_scanned_at: z.string().nullable(),
+  created_at: z.string(),
+  updated_at: z.string(),
+  total_files: z.number(),
+  pending_files: z.number(),
+  processed_files: z.number(),
+});
+export type WatchedFolder = z.infer<typeof WatchedFolderSchema>;
+
+export const WatchedFileSchema = z.object({
+  id: z.number(),
+  folder_id: z.number(),
+  path: z.string(),
+  stored_path: z.string().nullable(),
+  display_name: z.string(),
+  size_bytes: z.number(),
+  mtime_ns: z.number(),
+  sha256: z.string().nullable(),
+  previous_sha256: z.string().nullable(),
+  status: z.string(),
+  ignored: z.boolean(),
+  import_id: z.number().nullable(),
+  error_code: z.string().nullable(),
+  error_message: z.string().nullable(),
+  first_seen_at: z.string(),
+  last_seen_at: z.string(),
+  processed_at: z.string().nullable(),
+});
+export type WatchedFile = z.infer<typeof WatchedFileSchema>;
+
+export const ProcessWatchedFileResultSchema = z.object({
+  file: WatchedFileSchema,
+  import_id: z.number().nullable(),
+  status: z.string(),
+});
+
+export const fetchWatchedFolders = () => apiFetch("/watched-folders", z.array(WatchedFolderSchema));
+
+export const createWatchedFolder = (body: {
+  path: string;
+  label?: string;
+  recursive?: boolean;
+  enabled?: boolean;
+  include_extensions?: string[];
+  include_patterns?: string[];
+  exclude_patterns?: string[];
+  copy_to_storage?: boolean;
+}) => apiFetch("/watched-folders", WatchedFolderSchema, { method: "POST", body });
+
+export const updateWatchedFolder = (
+  id: number,
+  body: {
+    label?: string;
+    recursive?: boolean;
+    enabled?: boolean;
+    include_extensions?: string[];
+    include_patterns?: string[];
+    exclude_patterns?: string[];
+    copy_to_storage?: boolean;
+  },
+) => apiFetch(`/watched-folders/${id}`, WatchedFolderSchema, { method: "PATCH", body });
+
+export const deleteWatchedFolder = (id: number) =>
+  apiFetch(`/watched-folders/${id}`, z.undefined(), { method: "DELETE" });
+
+export const rescanAllWatchedFolders = () =>
+  apiFetch("/watched-folders/rescan", z.object({ folders_scanned: z.number() }), { method: "POST" });
+
+export const rescanWatchedFolder = (id: number) =>
+  apiFetch(`/watched-folders/${id}/rescan`, z.object({ folder_id: z.number() }), { method: "POST" });
+
+export const fetchWatchedFiles = (params?: { folder_id?: number; status?: string }) => {
+  const qs = new URLSearchParams();
+  if (params?.folder_id !== undefined) qs.set("folder_id", String(params.folder_id));
+  if (params?.status) qs.set("status", params.status);
+  const s = qs.toString();
+  return apiFetch(`/watched-folders/files${s ? `?${s}` : ""}`, z.array(WatchedFileSchema));
+};
+
+export const processWatchedFile = (id: number) =>
+  apiFetch(`/watched-folders/files/${id}/process`, ProcessWatchedFileResultSchema, { method: "POST" });
+
+export const processPendingWatchedFiles = () =>
+  apiFetch(
+    "/watched-folders/files/process-pending",
+    z.object({ processed: z.number(), duplicate: z.number(), needs_review: z.number(), failed: z.number() }),
+    { method: "POST" },
+  );
+
+export const setWatchedFileIgnored = (id: number, ignored: boolean) =>
+  apiFetch(`/watched-folders/files/${id}/ignore`, WatchedFileSchema, { method: "POST", body: { ignored } });

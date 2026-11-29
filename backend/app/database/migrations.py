@@ -164,7 +164,56 @@ def _v4_reporting(conn: Connection) -> None:
     )
 
 
-MIGRATIONS: list[Callable[[Connection], None]] = [_v1_initial, _v2_imported_files, _v3_kpi_engine, _v4_reporting]
+def _v5_watched_folders(conn: Connection) -> None:
+    conn.exec_driver_sql(
+        "CREATE TABLE watched_folders ("
+        " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        " path TEXT NOT NULL UNIQUE,"
+        " label TEXT NOT NULL,"
+        " recursive INTEGER NOT NULL DEFAULT 1,"
+        " enabled INTEGER NOT NULL DEFAULT 1,"
+        " include_extensions_json TEXT NOT NULL DEFAULT '[]',"
+        " include_patterns_json TEXT NOT NULL DEFAULT '[]',"
+        " exclude_patterns_json TEXT NOT NULL DEFAULT '[]',"
+        " copy_to_storage INTEGER NOT NULL DEFAULT 0,"
+        " status TEXT NOT NULL DEFAULT 'active',"
+        " last_error TEXT,"
+        " last_scanned_at TEXT,"
+        " created_at TEXT NOT NULL,"
+        " updated_at TEXT NOT NULL)"
+    )
+    conn.exec_driver_sql(
+        "CREATE TABLE watched_files ("
+        " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        " folder_id INTEGER NOT NULL,"
+        " path TEXT NOT NULL,"
+        " stored_path TEXT,"
+        " display_name TEXT NOT NULL,"
+        " size_bytes INTEGER NOT NULL DEFAULT 0,"
+        " mtime_ns INTEGER NOT NULL DEFAULT 0,"
+        " sha256 TEXT,"
+        " previous_sha256 TEXT,"
+        " status TEXT NOT NULL,"
+        " ignored INTEGER NOT NULL DEFAULT 0,"
+        " import_id INTEGER,"
+        " error_code TEXT,"
+        " error_message TEXT,"
+        " first_seen_at TEXT NOT NULL,"
+        " last_seen_at TEXT NOT NULL,"
+        " processed_at TEXT,"
+        " UNIQUE(folder_id, path))"
+    )
+    conn.exec_driver_sql("CREATE INDEX ix_watched_files_folder ON watched_files(folder_id)")
+    conn.exec_driver_sql("CREATE INDEX ix_watched_files_sha ON watched_files(sha256)")
+
+
+MIGRATIONS: list[Callable[[Connection], None]] = [
+    _v1_initial,
+    _v2_imported_files,
+    _v3_kpi_engine,
+    _v4_reporting,
+    _v5_watched_folders,
+]
 LATEST_VERSION = len(MIGRATIONS)
 
 

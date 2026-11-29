@@ -71,3 +71,9 @@ The M2 prompt names PyMuPDF, which is AGPL-3.0. The owner already approved repla
 - Frontend uses `plotly.js-cartesian-dist-min` 4.3.1 (MIT, 1.39 MB minimal cartesian bundle supporting bar, line/scatter, heatmap, histogram) with zero external CDN/network calls, light/dark theme reactivity, per-chart PNG export, and session-persisted filters (`sessionStorage`).
 - Standalone interactive HTML report export (`backend/app/reporting/html_dashboard.py`) embeds the local `plotly-cartesian.min.js` bundle and pre-aggregated JSON inline into one self-contained `.html` file recorded in `report_history`, with zero external `<script>`/`<link>` URLs.
 - Tauri CSP `img-src` updated from `'self' data:` to `'self' data: blob:` so offline PNG chart exports work cleanly across WebView2 and WebKitGTK without relaxing any network rules.
+
+## 2026-11-29: M6A Local Folder Import notes
+- Uses `watchdog` 7.1.1 (Apache-2.0) plus a 15s periodic fallback rescan inside `FolderWatcherManager` to detect new/changed files and recover automatically if a watched folder (e.g. network drive) disappears and reappears.
+- `FileStabilityTracker` debounces changes and requires `(size_bytes, mtime_ns)` to remain unchanged for `1.5s` plus a read-only open check before hashing or queuing, preventing half-copied or locked files from being read early.
+- In-place by default: originals are never modified, moved, or deleted; an optional per-folder `copy_to_storage` toggle is **OFF by default**.
+- Idempotent `ingest(file, ...)` entry point in `backend/app/importers/watcher.py` provides the M6A -> M7 hand-off; until M7 automation, Document Manager's manual **Process** / **Process pending** buttons call it. Zero network access.

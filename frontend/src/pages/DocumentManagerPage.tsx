@@ -10,6 +10,7 @@ import { useBackendReady } from "@/hooks/useBackend";
 import { deleteImport, fetchImports, fetchPreview, importFile, type ImportedFile } from "@/services/api";
 import { isTauri } from "@/services/backend";
 import { toast } from "@/stores/toastStore";
+import { WatchedFoldersPanel } from "./WatchedFoldersPanel";
 
 function formatSize(n: number) {
   if (n < 1024) return `${n} B`;
@@ -271,6 +272,8 @@ export function DocumentManagerPage() {
       </Card>
 
       {selected && <PreviewPanel key={selected.id} file={selected} />}
+
+      <WatchedFoldersPanel />
     </div>
   );
 }

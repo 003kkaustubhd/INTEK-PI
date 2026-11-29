@@ -16,6 +16,7 @@ dependencies = [
     "pytesseract>=0.3.13",
     "pillow>=13.0.0",
     "reportlab>=5.1.2",
+    "watchdog>=6.0.0",
 ]
 
 [dependency-groups]

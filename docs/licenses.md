@@ -163,3 +163,9 @@ Versions are from `backend/uv.lock`; licenses read from the installed package me
 | Component | Use | License | Verified | Note |
 |---|---|---|---|---|
 | plotly.js-cartesian-dist-min 4.3.1 | Minimal offline Plotly cartesian bundle (bar, line, heatmap, histogram) for interactive Dashboards & standalone offline HTML export | MIT | Metadata (`package.json`) | On the GEMINI.md list (`Plotly.js minimal dist bundle`); 1.39 MB local bundle, zero CDN/network calls |
+
+## 9. Added during M6A (local folder import)
+
+| Component | Use | License | Verified | Note |
+|---|---|---|---|---|
+| watchdog 7.1.1 | OS file-system event monitoring for local watched folders | Apache-2.0 | Metadata (`uv.lock` / PyPI) | On the GEMINI.md list (`Folder watching (M6A): watchdog`); zero network activity |

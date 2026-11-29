@@ -167,3 +167,44 @@ class ReportHistory(Base):
     record_count: Mapped[int] = mapped_column(Integer)
     inputs_json: Mapped[str] = mapped_column(String)
     created_at: Mapped[str] = mapped_column(String)
+
+
+class WatchedFolder(Base):
+    __tablename__ = "watched_folders"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    path: Mapped[str] = mapped_column(String, unique=True)
+    label: Mapped[str] = mapped_column(String)
+    recursive: Mapped[int] = mapped_column(Integer, default=1)
+    enabled: Mapped[int] = mapped_column(Integer, default=1)
+    include_extensions_json: Mapped[str] = mapped_column(String, default="[]")
+    include_patterns_json: Mapped[str] = mapped_column(String, default="[]")
+    exclude_patterns_json: Mapped[str] = mapped_column(String, default="[]")
+    copy_to_storage: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String, default="active")
+    last_error: Mapped[str | None] = mapped_column(String, nullable=True)
+    last_scanned_at: Mapped[str | None] = mapped_column(String, nullable=True)
+    created_at: Mapped[str] = mapped_column(String)
+    updated_at: Mapped[str] = mapped_column(String)
+
+
+class WatchedFile(Base):
+    __tablename__ = "watched_files"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    folder_id: Mapped[int] = mapped_column(Integer)
+    path: Mapped[str] = mapped_column(String)
+    stored_path: Mapped[str | None] = mapped_column(String, nullable=True)
+    display_name: Mapped[str] = mapped_column(String)
+    size_bytes: Mapped[int] = mapped_column(Integer, default=0)
+    mtime_ns: Mapped[int] = mapped_column(Integer, default=0)
+    sha256: Mapped[str | None] = mapped_column(String, nullable=True)
+    previous_sha256: Mapped[str | None] = mapped_column(String, nullable=True)
+    status: Mapped[str] = mapped_column(String)
+    ignored: Mapped[int] = mapped_column(Integer, default=0)
+    import_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    error_code: Mapped[str | None] = mapped_column(String, nullable=True)
+    error_message: Mapped[str | None] = mapped_column(String, nullable=True)
+    first_seen_at: Mapped[str] = mapped_column(String)
+    last_seen_at: Mapped[str] = mapped_column(String)
+    processed_at: Mapped[str | None] = mapped_column(String, nullable=True)
