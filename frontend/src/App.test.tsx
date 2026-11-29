@@ -117,8 +117,8 @@ describe("desktop UI", () => {
     getBackendStatus.mockResolvedValue(READY);
     mockFetch({ "/api/v1/health": health, "/api/v1/overview": overview });
     renderApp();
-    await userEvent.click(screen.getByRole("link", { name: "Automation" }));
-    expect(await screen.findByText(/Automation: coming in a later milestone/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("link", { name: "Integrations" }));
+    expect(await screen.findByText(/Integrations: coming in a later milestone/)).toBeInTheDocument();
   });
 });
 

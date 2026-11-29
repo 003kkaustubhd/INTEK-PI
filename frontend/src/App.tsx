@@ -1,6 +1,7 @@
 import { Route, Routes } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
 import { NAV_ITEMS } from "@/components/layout/nav";
+import { AutomationPage } from "@/pages/AutomationPage";
 import { DashboardsPage } from "@/pages/DashboardsPage";
 import { DataProcessingPage } from "@/pages/DataProcessingPage";
 import { DocumentManagerPage } from "@/pages/DocumentManagerPage";
@@ -22,6 +23,7 @@ export function App() {
         <Route path="analytics" element={<KpiAnalyticsPage />} />
         <Route path="reports" element={<ReportsPage />} />
         <Route path="dashboards" element={<DashboardsPage />} />
+        <Route path="automation" element={<AutomationPage />} />
         <Route path="settings" element={<SettingsPage />} />
         {NAV_ITEMS.filter((n) => n.milestone).map((n) => (
           <Route key={n.path} path={n.path.slice(1)} element={<ComingSoonPage item={n} />} />

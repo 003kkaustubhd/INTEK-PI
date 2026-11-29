@@ -194,6 +194,22 @@ def connect_gmail(request: Request) -> GmailStatusOut:
         raise _handle_gmail_exc(exc) from exc
 
     with request.app.state.session_factory.begin() as session:
+        # M7: unpause any Gmail recipes paused due to expired auth & resolve open auth exceptions
+        from app.database.models import AutomationException, AutomationRecipe
+
+        for rec in session.scalars(
+            select(AutomationRecipe).where(AutomationRecipe.paused_reason == "gmail_needs_reauth")
+        ).all():
+            rec.paused_reason = None
+            rec.updated_at = now_iso()
+        for exc_row in session.scalars(
+            select(AutomationException).where(
+                AutomationException.kind == "gmail_auth_expired",
+                AutomationException.status == "open",
+            )
+        ).all():
+            exc_row.status = "resolved"
+            exc_row.resolved_at = now_iso()
         log_activity(session, "gmail", "Connected Gmail account (read-only)")
     st = store.connection_status()
     return GmailStatusOut(**st, offline_mode=offline)

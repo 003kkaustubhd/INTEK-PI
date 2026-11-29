@@ -15,6 +15,7 @@ from sqlalchemy.orm import sessionmaker
 from app import __version__
 from app.api import (
     analytics,
+    automation,
     dashboards,
     gmail,
     health,
@@ -103,4 +104,5 @@ def create_app(settings: Settings) -> FastAPI:
     app.include_router(dashboards.router, prefix="/api/v1", dependencies=protected)
     app.include_router(watched_folders.router, prefix="/api/v1", dependencies=protected)
     app.include_router(gmail.router, prefix="/api/v1", dependencies=protected)
+    app.include_router(automation.router, prefix="/api/v1", dependencies=protected)
     return app

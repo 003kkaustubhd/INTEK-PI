@@ -409,8 +409,20 @@ def approve_review(review_id: int, body: ApproveMappingRequest, request: Request
             prof.updated_at = ts
 
         log_activity(session, "mapping", f"Approved mapping profile for layout {rev.layout_key[:8]}")
+        approved_layout_key = rev.layout_key
         session.flush()
-        return execute_processing_run(session, tmp_root)
+        summary = execute_processing_run(session, tmp_root)
+
+    # M7: automatically reprocess any quarantined automation runs waiting on this layout
+    from app.scheduler.orchestrator import reprocess_quarantined_for_layout
+
+    reprocess_quarantined_for_layout(
+        request.app.state.session_factory,
+        request.app.state.settings.data_dir,
+        approved_layout_key,
+        gmail_service=getattr(request.app.state, "gmail_service", None),
+    )
+    return summary
 
 
 @router.get("/processing/cleaning-log", response_model=list[CleaningLogOut])

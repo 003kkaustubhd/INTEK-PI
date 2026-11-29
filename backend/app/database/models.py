@@ -231,3 +231,125 @@ class GmailDownload(Base):
     error_message: Mapped[str | None] = mapped_column(String, nullable=True)
     created_at: Mapped[str] = mapped_column(String)
     updated_at: Mapped[str] = mapped_column(String)
+
+
+class AutomationRecipe(Base):
+    __tablename__ = "automation_recipes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    enabled: Mapped[int] = mapped_column(Integer, default=1)
+    paused_reason: Mapped[str | None] = mapped_column(String, nullable=True)
+    sources_json: Mapped[str] = mapped_column(String)
+    processing_json: Mapped[str] = mapped_column(String)
+    outputs_json: Mapped[str] = mapped_column(String)
+    exports_json: Mapped[str] = mapped_column(String)
+    triggers_json: Mapped[str] = mapped_column(String)
+    notifications_json: Mapped[str] = mapped_column(String)
+    last_run_at: Mapped[str | None] = mapped_column(String, nullable=True)
+    last_success_at: Mapped[str | None] = mapped_column(String, nullable=True)
+    created_at: Mapped[str] = mapped_column(String)
+    updated_at: Mapped[str] = mapped_column(String)
+
+
+class AutomationRecipeVersion(Base):
+    __tablename__ = "automation_recipe_versions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    recipe_id: Mapped[int] = mapped_column(Integer)
+    version: Mapped[int] = mapped_column(Integer)
+    snapshot_json: Mapped[str] = mapped_column(String)
+    created_at: Mapped[str] = mapped_column(String)
+
+
+class AutomationRun(Base):
+    __tablename__ = "automation_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    recipe_id: Mapped[int] = mapped_column(Integer)
+    recipe_name: Mapped[str] = mapped_column(String)
+    recipe_version: Mapped[int] = mapped_column(Integer)
+    trigger_type: Mapped[str] = mapped_column(String)
+    dry_run: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String)
+    current_stage: Mapped[str] = mapped_column(String)
+    stages_json: Mapped[str] = mapped_column(String)
+    file_outcomes_json: Mapped[str] = mapped_column(String)
+    outputs_json: Mapped[str] = mapped_column(String)
+    export_results_json: Mapped[str] = mapped_column(String)
+    logs_json: Mapped[str] = mapped_column(String)
+    files_seen: Mapped[int] = mapped_column(Integer, default=0)
+    files_processed: Mapped[int] = mapped_column(Integer, default=0)
+    files_quarantined: Mapped[int] = mapped_column(Integer, default=0)
+    files_failed: Mapped[int] = mapped_column(Integer, default=0)
+    records_computed: Mapped[int] = mapped_column(Integer, default=0)
+    error_message: Mapped[str | None] = mapped_column(String, nullable=True)
+    started_at: Mapped[str] = mapped_column(String)
+    finished_at: Mapped[str | None] = mapped_column(String, nullable=True)
+    duration_ms: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class AutomationRunItem(Base):
+    __tablename__ = "automation_run_items"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    run_id: Mapped[int] = mapped_column(Integer)
+    recipe_id: Mapped[int] = mapped_column(Integer)
+    recipe_version: Mapped[int] = mapped_column(Integer)
+    item_key: Mapped[str] = mapped_column(String)
+    source_kind: Mapped[str] = mapped_column(String)
+    source_ref: Mapped[str] = mapped_column(String)
+    sha256: Mapped[str | None] = mapped_column(String, nullable=True)
+    import_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    status: Mapped[str] = mapped_column(String)
+    created_at: Mapped[str] = mapped_column(String)
+
+
+class AutomationException(Base):
+    __tablename__ = "automation_exceptions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    recipe_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    run_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    kind: Mapped[str] = mapped_column(String)
+    severity: Mapped[str] = mapped_column(String)
+    status: Mapped[str] = mapped_column(String, default="open")
+    source_file: Mapped[str | None] = mapped_column(String, nullable=True)
+    layout_key: Mapped[str | None] = mapped_column(String, nullable=True)
+    import_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    review_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    title: Mapped[str] = mapped_column(String)
+    reason: Mapped[str] = mapped_column(String)
+    action_hint: Mapped[str] = mapped_column(String, default="none")
+    created_at: Mapped[str] = mapped_column(String)
+    resolved_at: Mapped[str | None] = mapped_column(String, nullable=True)
+
+
+class NotificationRow(Base):
+    __tablename__ = "notifications"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    kind: Mapped[str] = mapped_column(String)
+    severity: Mapped[str] = mapped_column(String)
+    title: Mapped[str] = mapped_column(String)
+    message: Mapped[str] = mapped_column(String)
+    action_route: Mapped[str | None] = mapped_column(String, nullable=True)
+    recipe_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    run_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    read: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[str] = mapped_column(String)
+
+
+class WorkerHeartbeat(Base):
+    __tablename__ = "worker_heartbeat"
+
+    worker_id: Mapped[str] = mapped_column(String, primary_key=True)
+    pid: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String)
+    started_at: Mapped[str] = mapped_column(String)
+    last_heartbeat_at: Mapped[str] = mapped_column(String)
+    active_jobs: Mapped[int] = mapped_column(Integer, default=0)
+    scheduled_jobs_json: Mapped[str] = mapped_column(String, default="[]")
+    disk_free_mb: Mapped[int] = mapped_column(Integer, default=0)
+    os_service_installed: Mapped[int] = mapped_column(Integer, default=0)

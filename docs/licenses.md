@@ -178,3 +178,11 @@ Versions are from `backend/uv.lock`; licenses read from the installed package me
 | google-auth-oauthlib 1.5.0 | Desktop loopback + PKCE OAuth 2.0 flow | Apache-2.0 | Metadata (`uv.lock`) | On the GEMINI.md list |
 | google-api-python-client 2.202.0 | Official Gmail API v1 client | Apache-2.0 | Metadata (`uv.lock`) | On the GEMINI.md list |
 | keyring 25.7.0 | OS credential manager storage (Windows Credential Manager / Linux Secret Service) | MIT | Metadata (`uv.lock`) | Confirmed MIT (resolves F9); stores OAuth client config and refresh tokens |
+
+## 11. Added during M7 (end-to-end automation)
+
+| Component | Use | License | Verified | Note |
+|---|---|---|---|---|
+| apscheduler 3.11.3 | Separate-process background job scheduler (cron, interval, misfire coalescing) | MIT | Metadata (`uv.lock`) | On the GEMINI.md list (`Scheduling (M7): APScheduler 3.x`) |
+| tzlocal 5.4.5 | Transitive APScheduler timezone helper | MIT | Metadata (`uv.lock`) | Permissive |
+| tzdata 2026.6 | Transitive IANA timezone database for Windows | Apache-2.0 | Metadata (`uv.lock`) | Permissive |

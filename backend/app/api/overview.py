@@ -9,6 +9,7 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel
 from sqlalchemy import select
 
+from app.api.automation import count_enabled_recipes
 from app.api.imports import count_imported
 from app.api.processing import count_processed_documents
 from app.api.reports import count_reports_generated
@@ -59,7 +60,7 @@ def overview(request: Request) -> OverviewResponse:
                 files_imported=count_imported(session),
                 documents_processed=count_processed_documents(session),
                 reports_generated=count_reports_generated(session),
-                scheduled_jobs=0,
+                scheduled_jobs=count_enabled_recipes(session),
             ),
             gmail=GmailStatus(status=gmail_st),
             offline_mode=load_settings(session).offline_mode,

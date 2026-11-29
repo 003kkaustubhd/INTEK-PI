@@ -234,6 +234,121 @@ def _v6_gmail_connector(conn: Connection) -> None:
     conn.exec_driver_sql("CREATE INDEX ix_gmail_downloads_msg ON gmail_downloads(message_id)")
 
 
+def _v7_automation(conn: Connection) -> None:
+    conn.exec_driver_sql(
+        "CREATE TABLE automation_recipes ("
+        " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        " name TEXT NOT NULL,"
+        " version INTEGER NOT NULL DEFAULT 1,"
+        " enabled INTEGER NOT NULL DEFAULT 1,"
+        " paused_reason TEXT,"
+        " sources_json TEXT NOT NULL,"
+        " processing_json TEXT NOT NULL,"
+        " outputs_json TEXT NOT NULL,"
+        " exports_json TEXT NOT NULL,"
+        " triggers_json TEXT NOT NULL,"
+        " notifications_json TEXT NOT NULL,"
+        " last_run_at TEXT,"
+        " last_success_at TEXT,"
+        " created_at TEXT NOT NULL,"
+        " updated_at TEXT NOT NULL)"
+    )
+    conn.exec_driver_sql(
+        "CREATE TABLE automation_recipe_versions ("
+        " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        " recipe_id INTEGER NOT NULL,"
+        " version INTEGER NOT NULL,"
+        " snapshot_json TEXT NOT NULL,"
+        " created_at TEXT NOT NULL,"
+        " UNIQUE(recipe_id, version))"
+    )
+    conn.exec_driver_sql(
+        "CREATE TABLE automation_runs ("
+        " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        " recipe_id INTEGER NOT NULL,"
+        " recipe_name TEXT NOT NULL,"
+        " recipe_version INTEGER NOT NULL,"
+        " trigger_type TEXT NOT NULL,"
+        " dry_run INTEGER NOT NULL DEFAULT 0,"
+        " status TEXT NOT NULL,"
+        " current_stage TEXT NOT NULL,"
+        " stages_json TEXT NOT NULL,"
+        " file_outcomes_json TEXT NOT NULL,"
+        " outputs_json TEXT NOT NULL,"
+        " export_results_json TEXT NOT NULL,"
+        " logs_json TEXT NOT NULL,"
+        " files_seen INTEGER NOT NULL DEFAULT 0,"
+        " files_processed INTEGER NOT NULL DEFAULT 0,"
+        " files_quarantined INTEGER NOT NULL DEFAULT 0,"
+        " files_failed INTEGER NOT NULL DEFAULT 0,"
+        " records_computed INTEGER NOT NULL DEFAULT 0,"
+        " error_message TEXT,"
+        " started_at TEXT NOT NULL,"
+        " finished_at TEXT,"
+        " duration_ms INTEGER NOT NULL DEFAULT 0)"
+    )
+    conn.exec_driver_sql("CREATE INDEX ix_automation_runs_recipe ON automation_runs(recipe_id)")
+    conn.exec_driver_sql(
+        "CREATE TABLE automation_run_items ("
+        " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        " run_id INTEGER NOT NULL,"
+        " recipe_id INTEGER NOT NULL,"
+        " recipe_version INTEGER NOT NULL,"
+        " item_key TEXT NOT NULL,"
+        " source_kind TEXT NOT NULL,"
+        " source_ref TEXT NOT NULL,"
+        " sha256 TEXT,"
+        " import_id INTEGER,"
+        " status TEXT NOT NULL,"
+        " created_at TEXT NOT NULL,"
+        " UNIQUE(recipe_id, recipe_version, item_key))"
+    )
+    conn.exec_driver_sql(
+        "CREATE TABLE automation_exceptions ("
+        " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        " recipe_id INTEGER,"
+        " run_id INTEGER,"
+        " kind TEXT NOT NULL,"
+        " severity TEXT NOT NULL,"
+        " status TEXT NOT NULL DEFAULT 'open',"
+        " source_file TEXT,"
+        " layout_key TEXT,"
+        " import_id INTEGER,"
+        " review_id INTEGER,"
+        " title TEXT NOT NULL,"
+        " reason TEXT NOT NULL,"
+        " action_hint TEXT NOT NULL DEFAULT 'none',"
+        " created_at TEXT NOT NULL,"
+        " resolved_at TEXT)"
+    )
+    conn.exec_driver_sql("CREATE INDEX ix_automation_exceptions_status ON automation_exceptions(status)")
+    conn.exec_driver_sql(
+        "CREATE TABLE notifications ("
+        " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        " kind TEXT NOT NULL,"
+        " severity TEXT NOT NULL,"
+        " title TEXT NOT NULL,"
+        " message TEXT NOT NULL,"
+        " action_route TEXT,"
+        " recipe_id INTEGER,"
+        " run_id INTEGER,"
+        " read INTEGER NOT NULL DEFAULT 0,"
+        " created_at TEXT NOT NULL)"
+    )
+    conn.exec_driver_sql(
+        "CREATE TABLE worker_heartbeat ("
+        " worker_id TEXT PRIMARY KEY,"
+        " pid INTEGER NOT NULL,"
+        " status TEXT NOT NULL,"
+        " started_at TEXT NOT NULL,"
+        " last_heartbeat_at TEXT NOT NULL,"
+        " active_jobs INTEGER NOT NULL DEFAULT 0,"
+        " scheduled_jobs_json TEXT NOT NULL DEFAULT '[]',"
+        " disk_free_mb INTEGER NOT NULL DEFAULT 0,"
+        " os_service_installed INTEGER NOT NULL DEFAULT 0)"
+    )
+
+
 MIGRATIONS: list[Callable[[Connection], None]] = [
     _v1_initial,
     _v2_imported_files,
@@ -241,6 +356,7 @@ MIGRATIONS: list[Callable[[Connection], None]] = [
     _v4_reporting,
     _v5_watched_folders,
     _v6_gmail_connector,
+    _v7_automation,
 ]
 LATEST_VERSION = len(MIGRATIONS)
 

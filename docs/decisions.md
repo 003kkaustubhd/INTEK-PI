@@ -83,3 +83,9 @@ The M2 prompt names PyMuPDF, which is AGPL-3.0. The owner already approved repla
 - Strictly inbound read-only (`https://www.googleapis.com/auth/gmail.readonly`): never sends, modifies, labels, or deletes mail. Inactive until the user connects an account, and every outbound call enforces `check_egress` (blocked whenever Offline mode is ON).
 - Exposes resumable, idempotent `GmailService.search(...)` and `GmailService.fetch_attachments(...)` entry points for M7 unattended automation; until M7, Email Manager's manual Search / Download / Ingest controls call them.
 - Resilience: exponential backoff on HTTP 429 / 5xx; expired or revoked tokens (`RefreshError` / 401) mark status as `needs_reauth` with a clear reconnect prompt; Disconnect revokes the token best-effort and wipes local credentials from `keyring`.
+
+## 2026-11-29: M7 End-to-End Automation notes
+- Versioned automation recipes (`automation_recipes` + `automation_recipe_versions`) run through a 7-stage resumable orchestrator (`fetch -> extract -> map -> validate -> compute -> report -> export`) with per-stage persistence in SQLite WAL mode.
+- Always-on background worker (`python -m app.scheduler.worker --data-dir <dir>`) uses APScheduler 3.11.3 with `coalesce=True`, `misfire_grace_time=86400` (sleep/wake/reboot catch-up), `max_instances=1`, and a cross-platform `SingleInstanceLock`.
+- OS service registration (`backend/app/scheduler/os_service.py` + `scripts/install-worker-linux.sh`): Windows uses user-level Task Scheduler (`ONLOGON`), Linux uses `systemd --user` (documenting `loginctl enable-linger $USER`). Both run inside the user session so OS credential manager (`keyring`) access works without administrator privileges.
+- Unseen/low-confidence layouts are quarantined without blocking the run; approving the mapping once in Data Processing resolves the exception and automatically triggers reprocessing. Expired Gmail tokens pause Gmail-dependent recipes and notify once until reconnected.

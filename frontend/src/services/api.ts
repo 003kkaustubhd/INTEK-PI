@@ -669,3 +669,163 @@ export const fetchGmailHistory = () => apiFetch("/gmail/history", z.array(GmailD
 
 export const ingestGmailDownload = (id: number) =>
   apiFetch(`/gmail/history/${id}/ingest`, GmailDownloadSchema, { method: "POST" });
+
+// ---- Automation (M7) ----------------------------------------------------------------------
+export const AutomationRecipeSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  version: z.number(),
+  enabled: z.boolean(),
+  paused_reason: z.string().nullable(),
+  sources: z.record(z.string(), z.unknown()),
+  processing: z.record(z.string(), z.unknown()),
+  outputs: z.record(z.string(), z.unknown()),
+  exports: z.record(z.string(), z.unknown()),
+  triggers: z.record(z.string(), z.unknown()),
+  notifications: z.record(z.string(), z.unknown()),
+  last_run_at: z.string().nullable(),
+  last_success_at: z.string().nullable(),
+  created_at: z.string(),
+  updated_at: z.string(),
+});
+export type AutomationRecipe = z.infer<typeof AutomationRecipeSchema>;
+
+export const AutomationRunSchema = z.object({
+  id: z.number(),
+  recipe_id: z.number(),
+  recipe_name: z.string(),
+  recipe_version: z.number(),
+  trigger_type: z.string(),
+  dry_run: z.boolean(),
+  status: z.string(),
+  current_stage: z.string(),
+  stages: z.record(z.string(), z.any()),
+  file_outcomes: z.array(z.record(z.string(), z.unknown())),
+  outputs: z.array(z.record(z.string(), z.unknown())),
+  export_results: z.array(z.record(z.string(), z.unknown())),
+  logs: z.array(z.string()),
+  files_seen: z.number(),
+  files_processed: z.number(),
+  files_quarantined: z.number(),
+  files_failed: z.number(),
+  records_computed: z.number(),
+  error_message: z.string().nullable(),
+  started_at: z.string(),
+  finished_at: z.string().nullable(),
+  duration_ms: z.number(),
+});
+export type AutomationRun = z.infer<typeof AutomationRunSchema>;
+
+export const AutomationExceptionSchema = z.object({
+  id: z.number(),
+  recipe_id: z.number().nullable(),
+  run_id: z.number().nullable(),
+  kind: z.string(),
+  severity: z.string(),
+  status: z.string(),
+  source_file: z.string().nullable(),
+  layout_key: z.string().nullable(),
+  import_id: z.number().nullable(),
+  review_id: z.number().nullable(),
+  title: z.string(),
+  reason: z.string(),
+  action_hint: z.string(),
+  created_at: z.string(),
+  resolved_at: z.string().nullable(),
+});
+export type AutomationException = z.infer<typeof AutomationExceptionSchema>;
+
+export const NotificationItemSchema = z.object({
+  id: z.number(),
+  kind: z.string(),
+  severity: z.string(),
+  title: z.string(),
+  message: z.string(),
+  action_route: z.string().nullable(),
+  recipe_id: z.number().nullable(),
+  run_id: z.number().nullable(),
+  read: z.boolean(),
+  created_at: z.string(),
+});
+export type NotificationItem = z.infer<typeof NotificationItemSchema>;
+
+export const WorkerHealthSchema = z.object({
+  status: z.string(),
+  pid: z.number().nullable(),
+  started_at: z.string().nullable(),
+  last_heartbeat_at: z.string().nullable(),
+  active_jobs: z.number(),
+  scheduled_jobs: z.array(z.object({ job_id: z.string(), next_run_at: z.string().nullable() })),
+  disk_free_mb: z.number(),
+  os_service_installed: z.boolean(),
+});
+export type WorkerHealth = z.infer<typeof WorkerHealthSchema>;
+
+export const WizardSampleSchema = z.object({
+  message_id: z.string(),
+  filename: z.string(),
+  table_name: z.string(),
+  layout_key: z.string(),
+  header_row: z.number(),
+  headers: z.array(z.string()),
+  suggested_mapping: z.record(z.string(), z.string()),
+  confidences: z.record(z.string(), z.number()),
+  overall_confidence: z.number(),
+  sample_rows: z.array(z.array(z.unknown())),
+  kpi_preview: z.array(z.record(z.string(), z.unknown())),
+});
+export type WizardSample = z.infer<typeof WizardSampleSchema>;
+
+export const WizardDiscoverResponseSchema = z.object({
+  samples: z.array(WizardSampleSchema),
+  canonical_fields: z.array(z.string()).optional(),
+  message: z.string().optional(),
+});
+
+export const fetchAutomationRecipes = () => apiFetch("/automation/recipes", z.array(AutomationRecipeSchema));
+export const updateAutomationRecipe = (id: number, body: Record<string, unknown>) =>
+  apiFetch(`/automation/recipes/${id}`, AutomationRecipeSchema, { method: "PATCH", body });
+export const deleteAutomationRecipe = (id: number) =>
+  apiFetch(`/automation/recipes/${id}`, z.undefined(), { method: "DELETE" });
+export const runAutomationRecipe = (id: number, dry_run = false) =>
+  apiFetch(`/automation/recipes/${id}/run`, AutomationRunSchema, { method: "POST", body: { dry_run } });
+export const fetchAutomationRuns = () => apiFetch("/automation/runs", z.array(AutomationRunSchema));
+export const fetchAutomationExceptions = (status = "open") =>
+  apiFetch(`/automation/exceptions?status=${encodeURIComponent(status)}`, z.array(AutomationExceptionSchema));
+export const resolveAutomationException = (id: number, status: "resolved" | "dismissed") =>
+  apiFetch(`/automation/exceptions/${id}/resolve`, AutomationExceptionSchema, { method: "POST", body: { status } });
+export const fetchNotifications = () => apiFetch("/automation/notifications", z.array(NotificationItemSchema));
+export const markAllNotificationsRead = () =>
+  apiFetch("/automation/notifications/read-all", z.object({ marked: z.number() }), { method: "POST" });
+export const fetchWorkerHealth = () => apiFetch("/automation/worker", WorkerHealthSchema);
+export const installWorkerService = () =>
+  apiFetch("/automation/worker/install-service", z.object({ installed: z.boolean(), message: z.string() }), { method: "POST" });
+export const uninstallWorkerService = () =>
+  apiFetch("/automation/worker/uninstall-service", z.object({ installed: z.boolean(), message: z.string() }), { method: "POST" });
+export const wizardDiscover = (body: {
+  senders: string[];
+  subject_keywords?: string;
+  attachment_types: string[];
+  filename_pattern?: string;
+}) => apiFetch("/automation/wizard/discover", WizardDiscoverResponseSchema, { method: "POST", body });
+export const wizardComplete = (body: {
+  name?: string;
+  senders: string[];
+  subject_keywords?: string;
+  attachment_types: string[];
+  filename_pattern?: string;
+  timezone: string;
+  approved_mappings: Array<{
+    layout_key: string;
+    header_row: number;
+    headers: string[];
+    mapping: Record<string, string>;
+    confidences: Record<string, number>;
+  }>;
+  register_worker?: boolean;
+}) =>
+  apiFetch(
+    "/automation/wizard/complete",
+    z.object({ recipe: AutomationRecipeSchema, worker_registered: z.boolean(), worker_message: z.string() }),
+    { method: "POST", body },
+  );
