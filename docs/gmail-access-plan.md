@@ -1,6 +1,6 @@
-# Gmail Access Plan (M0)
+# Gmail Access Plan (M0 -> M6B Gate Review)
 
-Date: 2026-11-26 · Status: **Proposal, awaiting owner decision**
+Date opened: 2026-11-26 (M0) · Last reviewed: **2026-11-29 (M6B Gate)** · Status: **Approved — Option A (BYO OAuth client, `gmail.readonly`, loopback PKCE, OS keyring)**
 
 Legend: **[V]** verified in Google documentation fetched on 2026-11-26 · **[I]** inference from verified text, to be confirmed with Google · **[U]** unverified (third-party or memory); confirm before relying on it.
 
@@ -119,12 +119,27 @@ Search results mention these as routes that avoid your own CASA. **Rejected:** t
 4. **Before first paid customers:** ask Google, via the verification process or the developer support channel, whether a local-only desktop app with no vendor server needs CASA. Get assessor quotes only if the answer is yes.
 5. **Ship manual import and watched folders first (M2, M6A):** the product has value without Gmail.
 
-## 9. Open questions for you
-1. Which customers are you targeting first: **Google Workspace organisations** (Internal client works) or **consumer Gmail** accounts?
-2. Are you willing to accept **BYO OAuth client** for the first customers, with a wizard?
-3. Budget and appetite for **Google verification and a possible annual assessment** at launch, or is a pilot-only release acceptable first?
-4. Will you provide a **domain, website and privacy policy** (required for brand verification)?
-5. May we run the **In-production-unverified token lifetime test** with a throwaway Google account and Cloud project?
+## 9. M6B Gate Review (2026-11-29) — Ready for Owner Decision
+
+### Current baseline
+- **M6A tests verified passing:** 88 backend tests passed (1 skipped because Tesseract is installed), 17 frontend tests passed.
+- **Offline fallbacks already live:** Manual file import (M2) and local watched folders (M6A) work 100% offline with zero Google dependency.
+- **Egress guard already live:** `backend/app/core/network.py` (`check_egress`) already restricts Gmail outbound traffic exclusively to `accounts.google.com`, `oauth2.googleapis.com`, and `gmail.googleapis.com`, and blocks all traffic when **Offline mode** is ON.
+- **Packages to add in M6B (all permissive):** `google-auth` (Apache-2.0), `google-auth-oauthlib` (Apache-2.0), `google-api-python-client` (Apache-2.0), and `keyring` (MIT). Exact versions and license metadata will be recorded in `docs/licenses.md` upon install.
+
+### Decision options for M6B
+1. **Option A (Recommended): Configurable BYO OAuth Client (`gmail.readonly` + Loopback PKCE + OS Keyring)**
+   - Implement the full M6B Gmail connector using **`gmail.readonly`**, loopback redirect + PKCE, and OS credential manager (`keyring`), accepting a user-supplied Google Cloud Desktop OAuth client JSON at runtime (no secrets ever committed to Git).
+   - **Why recommended:** Satisfies `GEMINI.md` (core required Gmail API import, inbound read-only, zero scraping), works immediately with zero Google verification for **Google Workspace Internal** deployments and dev/pilot test accounts, and requires **zero code changes** later when a commercial vendor-verified OAuth client is provisioned for public launch.
+2. **Option B: Vendor-Verified Commercial OAuth Client Before M6B**
+   - Hold M6B rollout until brand verification (domain + privacy policy), restricted-scope review (demo video + justification, several weeks), and Google's written ruling on whether CASA annual assessment applies to a local-only desktop app are completed.
+3. **Option C: Manual / Watched-Folder Import Only (No Gmail API)**
+   - Skip Gmail API entirely and rely on M2 + M6A. Avoids restricted scopes completely, but drops a core required feature in `GEMINI.md`.
+
+### Open questions for owner sign-off
+1. Confirm **Option A (BYO configurable OAuth client with `gmail.readonly`, loopback PKCE, and OS keyring)** to proceed with M6B implementation?
+2. Which customers are you targeting first: **Google Workspace organisations** (Internal client — no verification, no 7-day token expiry) or **consumer Gmail** accounts?
+3. When you prepare for public commercial launch (M9), do you plan to submit a vendor-owned verified OAuth client (providing domain, website, and privacy policy) once Google confirms CASA applicability?
 
 ## 10. Sources
 - https://developers.google.com/workspace/gmail/api/auth/scopes

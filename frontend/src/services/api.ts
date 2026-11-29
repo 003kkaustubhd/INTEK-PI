@@ -562,3 +562,110 @@ export const processPendingWatchedFiles = () =>
 
 export const setWatchedFileIgnored = (id: number, ignored: boolean) =>
   apiFetch(`/watched-folders/files/${id}/ignore`, WatchedFileSchema, { method: "POST", body: { ignored } });
+
+// ---- Gmail Connector (M6B) ----------------------------------------------------------------
+export const GmailStatusSchema = z.object({
+  status: z.enum(["not_configured", "connected", "needs_reauth"]),
+  has_client_config: z.boolean(),
+  client_id_hint: z.string().nullable(),
+  account_email: z.string().nullable(),
+  scopes: z.array(z.string()),
+  reauth_reason: z.string().nullable(),
+  offline_mode: z.boolean(),
+});
+export type GmailStatus = z.infer<typeof GmailStatusSchema>;
+
+export const GmailAttachmentInfoSchema = z.object({
+  attachment_id: z.string(),
+  filename: z.string(),
+  mime_type: z.string(),
+  size_bytes: z.number(),
+  supported: z.boolean(),
+});
+export type GmailAttachmentInfo = z.infer<typeof GmailAttachmentInfoSchema>;
+
+export const GmailMessageSchema = z.object({
+  message_id: z.string(),
+  thread_id: z.string().nullable(),
+  sender: z.string(),
+  subject: z.string(),
+  received_at: z.string(),
+  snippet: z.string(),
+  attachments: z.array(GmailAttachmentInfoSchema),
+});
+export type GmailMessage = z.infer<typeof GmailMessageSchema>;
+
+export const GmailSearchResultSchema = z.object({
+  query: z.string(),
+  messages: z.array(GmailMessageSchema),
+  next_page_token: z.string().nullable(),
+  result_size_estimate: z.number(),
+});
+export type GmailSearchResult = z.infer<typeof GmailSearchResultSchema>;
+
+export const GmailDownloadSchema = z.object({
+  id: z.number(),
+  message_id: z.string(),
+  thread_id: z.string().nullable(),
+  attachment_id: z.string(),
+  sender: z.string().nullable(),
+  subject: z.string().nullable(),
+  received_at: z.string().nullable(),
+  filename: z.string(),
+  mime_type: z.string().nullable(),
+  size_bytes: z.number(),
+  sha256: z.string().nullable(),
+  local_path: z.string().nullable(),
+  import_id: z.number().nullable(),
+  status: z.string(),
+  error_code: z.string().nullable(),
+  error_message: z.string().nullable(),
+  created_at: z.string(),
+  updated_at: z.string(),
+});
+export type GmailDownload = z.infer<typeof GmailDownloadSchema>;
+
+export const fetchGmailStatus = () => apiFetch("/gmail/status", GmailStatusSchema);
+
+export const saveGmailClientConfig = (client_config_json: string) =>
+  apiFetch("/gmail/client-config", GmailStatusSchema, { method: "POST", body: { client_config_json } });
+
+export const connectGmail = () => apiFetch("/gmail/connect", GmailStatusSchema, { method: "POST" });
+
+export const disconnectGmail = (clearClientConfig = false) =>
+  apiFetch(`/gmail/disconnect?clear_client_config=${clearClientConfig ? "true" : "false"}`, GmailStatusSchema, {
+    method: "POST",
+  });
+
+export const searchGmail = (body: {
+  sender?: string;
+  subject?: string;
+  keywords?: string;
+  date_from?: string;
+  date_to?: string;
+  has_attachment?: boolean;
+  filename?: string;
+  raw_query?: string;
+  page_token?: string | null;
+  max_results?: number;
+}) => apiFetch("/gmail/search", GmailSearchResultSchema, { method: "POST", body });
+
+export const downloadGmailAttachments = (body: {
+  items: Array<{
+    message_id: string;
+    attachment_id: string;
+    filename: string;
+    mime_type?: string | null;
+    size_bytes?: number;
+    thread_id?: string | null;
+    sender?: string | null;
+    subject?: string | null;
+    received_at?: string | null;
+  }>;
+  auto_ingest?: boolean;
+}) => apiFetch("/gmail/download", z.array(GmailDownloadSchema), { method: "POST", body });
+
+export const fetchGmailHistory = () => apiFetch("/gmail/history", z.array(GmailDownloadSchema));
+
+export const ingestGmailDownload = (id: number) =>
+  apiFetch(`/gmail/history/${id}/ingest`, GmailDownloadSchema, { method: "POST" });

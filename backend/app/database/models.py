@@ -208,3 +208,26 @@ class WatchedFile(Base):
     first_seen_at: Mapped[str] = mapped_column(String)
     last_seen_at: Mapped[str] = mapped_column(String)
     processed_at: Mapped[str | None] = mapped_column(String, nullable=True)
+
+
+class GmailDownload(Base):
+    __tablename__ = "gmail_downloads"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    message_id: Mapped[str] = mapped_column(String)
+    thread_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    attachment_id: Mapped[str] = mapped_column(String)
+    sender: Mapped[str | None] = mapped_column(String, nullable=True)
+    subject: Mapped[str | None] = mapped_column(String, nullable=True)
+    received_at: Mapped[str | None] = mapped_column(String, nullable=True)
+    filename: Mapped[str] = mapped_column(String)
+    mime_type: Mapped[str | None] = mapped_column(String, nullable=True)
+    size_bytes: Mapped[int] = mapped_column(Integer, default=0)
+    sha256: Mapped[str | None] = mapped_column(String, nullable=True)
+    local_path: Mapped[str | None] = mapped_column(String, nullable=True)
+    import_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    status: Mapped[str] = mapped_column(String)
+    error_code: Mapped[str | None] = mapped_column(String, nullable=True)
+    error_message: Mapped[str | None] = mapped_column(String, nullable=True)
+    created_at: Mapped[str] = mapped_column(String)
+    updated_at: Mapped[str] = mapped_column(String)

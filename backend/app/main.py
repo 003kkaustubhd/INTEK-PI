@@ -13,11 +13,24 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from sqlalchemy.orm import sessionmaker
 
 from app import __version__
-from app.api import analytics, dashboards, health, imports, overview, processing, reports, settings as settings_api, watched_folders
+from app.api import (
+    analytics,
+    dashboards,
+    gmail,
+    health,
+    imports,
+    overview,
+    processing,
+    reports,
+    settings as settings_api,
+    watched_folders,
+)
 from app.core.app_settings import log_activity
 from app.core.config import Settings
 from app.database.engine import create_db_engine, init_database
 from app.importers.watcher import FolderWatcherManager
+from app.integrations.gmail.credentials import KeyringCredentialStore
+from app.integrations.gmail.service import GmailService
 from app.security.auth import require_token
 
 log = logging.getLogger("kpi.api")
@@ -30,6 +43,8 @@ def create_app(settings: Settings) -> FastAPI:
         version = init_database(engine)
         app.state.engine = engine
         app.state.session_factory = sessionmaker(engine, expire_on_commit=False)
+        app.state.gmail_store = KeyringCredentialStore()
+        app.state.gmail_service = GmailService(app.state.gmail_store)
         watcher = FolderWatcherManager(app.state.session_factory, settings.data_dir)
         app.state.watcher = watcher
         watcher.start()
@@ -87,4 +102,5 @@ def create_app(settings: Settings) -> FastAPI:
     app.include_router(reports.router, prefix="/api/v1", dependencies=protected)
     app.include_router(dashboards.router, prefix="/api/v1", dependencies=protected)
     app.include_router(watched_folders.router, prefix="/api/v1", dependencies=protected)
+    app.include_router(gmail.router, prefix="/api/v1", dependencies=protected)
     return app

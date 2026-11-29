@@ -24,7 +24,7 @@ export interface NavItem {
 // The ten sections required by GEMINI.md, in order.
 export const NAV_ITEMS: NavItem[] = [
   { path: "/", label: "Overview", icon: LayoutDashboard },
-  { path: "/email", label: "Email Manager", icon: Mail, milestone: "M6B", blurb: "Connect Gmail and import report attachments." },
+  { path: "/email", label: "Email Manager", icon: Mail },
   { path: "/documents", label: "Document Manager", icon: FileText },
   { path: "/processing", label: "Data Processing", icon: Workflow },
   { path: "/analytics", label: "KPI Analytics", icon: TrendingUp },

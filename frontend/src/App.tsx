@@ -4,6 +4,7 @@ import { NAV_ITEMS } from "@/components/layout/nav";
 import { DashboardsPage } from "@/pages/DashboardsPage";
 import { DataProcessingPage } from "@/pages/DataProcessingPage";
 import { DocumentManagerPage } from "@/pages/DocumentManagerPage";
+import { EmailManagerPage } from "@/pages/EmailManagerPage";
 import { KpiAnalyticsPage } from "@/pages/KpiAnalyticsPage";
 import { ReportsPage } from "@/pages/ReportsPage";
 import { ComingSoonPage } from "@/pages/ComingSoonPage";
@@ -15,6 +16,7 @@ export function App() {
     <Routes>
       <Route element={<AppShell />}>
         <Route index element={<OverviewPage />} />
+        <Route path="email" element={<EmailManagerPage />} />
         <Route path="documents" element={<DocumentManagerPage />} />
         <Route path="processing" element={<DataProcessingPage />} />
         <Route path="analytics" element={<KpiAnalyticsPage />} />

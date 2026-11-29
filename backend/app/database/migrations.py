@@ -207,12 +207,40 @@ def _v5_watched_folders(conn: Connection) -> None:
     conn.exec_driver_sql("CREATE INDEX ix_watched_files_sha ON watched_files(sha256)")
 
 
+def _v6_gmail_connector(conn: Connection) -> None:
+    conn.exec_driver_sql(
+        "CREATE TABLE gmail_downloads ("
+        " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        " message_id TEXT NOT NULL,"
+        " thread_id TEXT,"
+        " attachment_id TEXT NOT NULL,"
+        " sender TEXT,"
+        " subject TEXT,"
+        " received_at TEXT,"
+        " filename TEXT NOT NULL,"
+        " mime_type TEXT,"
+        " size_bytes INTEGER NOT NULL DEFAULT 0,"
+        " sha256 TEXT,"
+        " local_path TEXT,"
+        " import_id INTEGER,"
+        " status TEXT NOT NULL,"
+        " error_code TEXT,"
+        " error_message TEXT,"
+        " created_at TEXT NOT NULL,"
+        " updated_at TEXT NOT NULL,"
+        " UNIQUE(message_id, attachment_id))"
+    )
+    conn.exec_driver_sql("CREATE INDEX ix_gmail_downloads_sha ON gmail_downloads(sha256)")
+    conn.exec_driver_sql("CREATE INDEX ix_gmail_downloads_msg ON gmail_downloads(message_id)")
+
+
 MIGRATIONS: list[Callable[[Connection], None]] = [
     _v1_initial,
     _v2_imported_files,
     _v3_kpi_engine,
     _v4_reporting,
     _v5_watched_folders,
+    _v6_gmail_connector,
 ]
 LATEST_VERSION = len(MIGRATIONS)
 

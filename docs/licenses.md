@@ -169,3 +169,12 @@ Versions are from `backend/uv.lock`; licenses read from the installed package me
 | Component | Use | License | Verified | Note |
 |---|---|---|---|---|
 | watchdog 7.1.1 | OS file-system event monitoring for local watched folders | Apache-2.0 | Metadata (`uv.lock` / PyPI) | On the GEMINI.md list (`Folder watching (M6A): watchdog`); zero network activity |
+
+## 10. Added during M6B (Gmail connector)
+
+| Component | Use | License | Verified | Note |
+|---|---|---|---|---|
+| google-auth 2.63.1 | Google OAuth 2.0 credential handling & token refresh | Apache-2.0 | Metadata (`uv.lock`) | On the GEMINI.md list |
+| google-auth-oauthlib 1.5.0 | Desktop loopback + PKCE OAuth 2.0 flow | Apache-2.0 | Metadata (`uv.lock`) | On the GEMINI.md list |
+| google-api-python-client 2.202.0 | Official Gmail API v1 client | Apache-2.0 | Metadata (`uv.lock`) | On the GEMINI.md list |
+| keyring 25.7.0 | OS credential manager storage (Windows Credential Manager / Linux Secret Service) | MIT | Metadata (`uv.lock`) | Confirmed MIT (resolves F9); stores OAuth client config and refresh tokens |

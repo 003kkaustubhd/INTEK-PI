@@ -14,6 +14,7 @@ from app.api.processing import count_processed_documents
 from app.api.reports import count_reports_generated
 from app.core.app_settings import load_settings
 from app.database.models import ActivityLog
+from app.integrations.gmail.service import count_gmail_imported
 
 router = APIRouter()
 
@@ -45,15 +46,22 @@ class OverviewResponse(BaseModel):
 
 @router.get("/overview", response_model=OverviewResponse)
 def overview(request: Request) -> OverviewResponse:
+    gmail_st = "not_configured"
+    if hasattr(request.app.state, "gmail_store"):
+        raw_st = request.app.state.gmail_store.connection_status().get("status")
+        if raw_st in ("not_configured", "connected", "needs_reauth"):
+            gmail_st = raw_st
     with request.app.state.session_factory() as session:
         rows = session.scalars(select(ActivityLog).order_by(ActivityLog.id.desc()).limit(10)).all()
         return OverviewResponse(
             counters=Counters(
+                emails_imported=count_gmail_imported(session),
                 files_imported=count_imported(session),
                 documents_processed=count_processed_documents(session),
                 reports_generated=count_reports_generated(session),
+                scheduled_jobs=0,
             ),
-            gmail=GmailStatus(),
+            gmail=GmailStatus(status=gmail_st),
             offline_mode=load_settings(session).offline_mode,
             recent_activity=[ActivityItem(ts=r.ts, kind=r.kind, message=r.message) for r in rows],
         )

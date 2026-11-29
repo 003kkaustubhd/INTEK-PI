@@ -4,11 +4,11 @@ Local-first desktop app for employee KPI reporting (Windows 10/11 and Linux). Yo
 read, processed and stored on your own PC. See [`GEMINI.md`](GEMINI.md) for product rules and
 [`docs/`](docs/) for plans and decisions.
 
-**Status: Milestone 6A (local folder import).** M1 foundation, M2 local ingestion, M3 KPI engine, M4 reporting,
-M5 offline interactive dashboards, and M6A local watched folders (`watchdog` + periodic rescan fallback,
-file-stability checks for half-copied/locked files, content-hash deduplication, changed-file detection,
-in-place referencing with optional copy-to-storage off by default, idempotent `ingest()` hand-off, and
-watched-folder management/history in Document Manager). Gmail import (M6B), automation (M7), and cloud exports (M8A) come later.
+**Status: Milestone 6B (Gmail connector).** M1 foundation, M2 local ingestion, M3 KPI engine, M4 reporting,
+M5 offline interactive dashboards, M6A local watched folders, and M6B Gmail connector (official Gmail API
+`gmail.readonly`, BYO OAuth 2.0 loopback + PKCE, OS keyring token storage, structured & raw search with
+pagination, pre-download attachment discovery, SHA-256 deduplication, resumable download, exponential
+backoff, and Email Manager UI — blocked whenever Offline mode is ON). Automation (M7) and cloud exports (M8A) come later.
 
 ## Architecture
 

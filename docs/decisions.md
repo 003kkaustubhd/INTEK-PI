@@ -77,3 +77,9 @@ The M2 prompt names PyMuPDF, which is AGPL-3.0. The owner already approved repla
 - `FileStabilityTracker` debounces changes and requires `(size_bytes, mtime_ns)` to remain unchanged for `1.5s` plus a read-only open check before hashing or queuing, preventing half-copied or locked files from being read early.
 - In-place by default: originals are never modified, moved, or deleted; an optional per-folder `copy_to_storage` toggle is **OFF by default**.
 - Idempotent `ingest(file, ...)` entry point in `backend/app/importers/watcher.py` provides the M6A -> M7 hand-off; until M7 automation, Document Manager's manual **Process** / **Process pending** buttons call it. Zero network access.
+
+## 2026-11-29: M6B Gmail Connector decision & implementation notes
+- **Owner decision (M6B Gate):** Approved **Option A** — configurable BYO OAuth Desktop client (`gmail.readonly`, loopback redirect + PKCE, OS credential manager via `keyring`), with zero client secrets committed to Git.
+- Strictly inbound read-only (`https://www.googleapis.com/auth/gmail.readonly`): never sends, modifies, labels, or deletes mail. Inactive until the user connects an account, and every outbound call enforces `check_egress` (blocked whenever Offline mode is ON).
+- Exposes resumable, idempotent `GmailService.search(...)` and `GmailService.fetch_attachments(...)` entry points for M7 unattended automation; until M7, Email Manager's manual Search / Download / Ingest controls call them.
+- Resilience: exponential backoff on HTTP 429 / 5xx; expired or revoked tokens (`RefreshError` / 401) mark status as `needs_reauth` with a clear reconnect prompt; Disconnect revokes the token best-effort and wipes local credentials from `keyring`.
