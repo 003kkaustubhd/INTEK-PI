@@ -45,3 +45,35 @@ pub fn open_report_folder(path: String, dir: State<'_, DataDir>) -> Result<(), S
     }
     Ok(())
 }
+
+/// Open a user-clicked Looker Studio / Google Sheets / BigQuery URL in the system default browser.
+/// Strictly allow-listed to the 4 Google BI/export HTTPS prefixes (never arbitrary URLs or shell commands).
+#[tauri::command]
+pub fn open_external_url(url: String) -> Result<(), String> {
+    const ALLOWED_PREFIXES: &[&str] = &[
+        "https://lookerstudio.google.com/",
+        "https://datastudio.google.com/",
+        "https://docs.google.com/spreadsheets/",
+        "https://console.cloud.google.com/bigquery",
+    ];
+    let trimmed = url.trim();
+    if !ALLOWED_PREFIXES.iter().any(|p| trimmed.starts_with(p)) {
+        return Err("Refused: URL is not on the allowed export-destination list.".to_string());
+    }
+    #[cfg(target_os = "windows")]
+    {
+        // rundll32 url.dll,FileProtocolHandler invokes ShellExecute directly without cmd.exe '&' parsing.
+        Command::new("rundll32")
+            .args(["url.dll,FileProtocolHandler", trimmed])
+            .spawn()
+            .map_err(|e| format!("Could not open browser: {e}"))?;
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Command::new("xdg-open")
+            .arg(trimmed)
+            .spawn()
+            .map_err(|e| format!("Could not open browser: {e}"))?;
+    }
+    Ok(())
+}

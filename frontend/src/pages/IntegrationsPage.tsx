@@ -21,6 +21,7 @@ import {
   saveGoogleExportClientConfig,
   unpublishExportProfile,
 } from "@/services/api";
+import { openExternalUrl } from "@/services/backend";
 import { toast } from "@/stores/toastStore";
 
 export function IntegrationsPage() {
@@ -363,9 +364,17 @@ export function IntegrationsPage() {
                     · {p.destination_id} · anonymize: {p.anonymize_mode}
                   </span>
                   {p.last_remote_url && (
-                    <a href={p.last_remote_url} target="_blank" rel="noreferrer" className="ml-2 inline-flex items-center gap-0.5 text-primary underline">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void openExternalUrl(p.last_remote_url!).catch((e: Error) =>
+                          toast.error("Could not open browser", e.message),
+                        )
+                      }
+                      className="ml-2 inline-flex items-center gap-0.5 text-primary underline"
+                    >
                       <ExternalLink className="h-3 w-3" /> Open remote
-                    </a>
+                    </button>
                   )}
                 </div>
                 <div className="flex items-center gap-1.5">

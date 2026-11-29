@@ -24,7 +24,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::get_backend_info,
             commands::restart_backend,
-            commands::open_report_folder
+            commands::open_report_folder,
+            commands::open_external_url
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application");

@@ -41,6 +41,14 @@ export async function openReportFolder(path: string): Promise<void> {
   await invoke("open_report_folder", { path });
 }
 
+export async function openExternalUrl(url: string): Promise<void> {
+  if (isTauri()) {
+    await invoke("open_external_url", { url });
+  } else {
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
+}
+
 let cached: Extract<BackendStatus, { state: "ready" }> | null = null;
 
 async function connection() {

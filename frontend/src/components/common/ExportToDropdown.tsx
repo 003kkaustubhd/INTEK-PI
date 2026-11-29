@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Cloud, ExternalLink, HardDrive, Send, ShieldCheck, X } from "lucide-react";
+import { CheckCircle2, Cloud, Copy, ExternalLink, HardDrive, Send, ShieldCheck, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/common/Button";
 import { Card } from "@/components/common/Card";
@@ -12,6 +12,7 @@ import {
   type ExportPreview,
   type ExportResult,
 } from "@/services/api";
+import { openExternalUrl } from "@/services/backend";
 import { toast } from "@/stores/toastStore";
 
 export function ExportToDropdown() {
@@ -247,18 +248,48 @@ export function ExportToDropdown() {
                   <p className="font-mono text-[11px] text-muted-foreground">{result.local_paths.join(" · ")}</p>
                 )}
                 {result.looker_url && (
-                  <a
-                    href={result.looker_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 font-medium text-primary underline"
-                  >
-                    <ExternalLink className="h-3.5 w-3.5" />
-                    Open in Looker Studio
-                  </a>
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() =>
+                        void openExternalUrl(result.looker_url!).catch((e: Error) =>
+                          toast.error("Could not open browser", e.message),
+                        )
+                      }
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      Open in Looker Studio
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(result.looker_url!);
+                        toast.info("Looker Studio URL copied");
+                      }}
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                      Copy link
+                    </Button>
+                  </div>
                 )}
                 {result.remote_url && (
-                  <p className="truncate font-mono text-[11px] text-muted-foreground">{result.remote_url}</p>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1 truncate font-mono text-[11px] text-primary underline"
+                      onClick={() =>
+                        void openExternalUrl(result.remote_url!).catch((e: Error) =>
+                          toast.error("Could not open browser", e.message),
+                        )
+                      }
+                    >
+                      <ExternalLink className="h-3 w-3 shrink-0" />
+                      {result.remote_url}
+                    </button>
+                  </div>
                 )}
               </div>
             )}
