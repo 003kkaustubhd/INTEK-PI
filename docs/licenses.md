@@ -157,3 +157,9 @@ Versions are from `backend/uv.lock`; licenses read from the installed package me
 | tauri-plugin-dialog 2.8.4 / @tauri-apps/plugin-dialog 2.8.4 | Native open-file dialog ("Browse files") in Document Manager | MIT OR Apache-2.0 | Metadata | Official Tauri v2 plugin; capability restricted to `dialog:allow-open` only |
 | reportlab 5.1.2 | Runtime PDF summary report generation (M4) + sample generator | BSD | Metadata | Promoted from `samples` group to runtime dependencies in M4; permissive BSD |
 | xlwt 1.3.0 | **Sample-file generator only** (`samples` dependency group) | BSD | Metadata | Dev-only, not shipped. Not on the GEMINI.md list: flagged to owner |
+
+## 8. Added during M5 (dashboards)
+
+| Component | Use | License | Verified | Note |
+|---|---|---|---|---|
+| plotly.js-cartesian-dist-min 4.3.1 | Minimal offline Plotly cartesian bundle (bar, line, heatmap, histogram) for interactive Dashboards & standalone offline HTML export | MIT | Metadata (`package.json`) | On the GEMINI.md list (`Plotly.js minimal dist bundle`); 1.39 MB local bundle, zero CDN/network calls |

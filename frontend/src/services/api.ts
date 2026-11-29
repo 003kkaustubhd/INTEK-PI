@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { apiFetch } from "./backend";
+import { apiFetch, apiFetchBlob } from "./backend";
 
 export const HealthSchema = z.object({
   status: z.enum(["ok", "degraded"]),
@@ -253,7 +253,7 @@ export const ReportHistorySchema = z.object({
   id: z.number(),
   template_id: z.number().nullable(),
   template_name: z.string(),
-  format: z.enum(["xlsx", "csv", "pdf"]),
+  format: z.enum(["xlsx", "csv", "pdf", "html"]),
   title: z.string(),
   output_path: z.string(),
   sha256: z.string(),
@@ -278,3 +278,182 @@ export const generateReport = (body: { format: "xlsx" | "csv" | "pdf"; template_
   apiFetch("/reports/generate", ReportHistorySchema, { method: "POST", body });
 export const fetchReportHistory = () => apiFetch("/reports/history", z.array(ReportHistorySchema));
 export const deleteReportHistory = (id: number) => apiFetch(`/reports/history/${id}`, z.undefined(), { method: "DELETE" });
+
+// ---- Dashboards (M5) ----------------------------------------------------------------------
+export const DashboardFilterOptionsSchema = z.object({
+  periods: z.array(z.string()),
+  departments: z.array(z.string()),
+  employees: z.array(z.object({ key: z.string(), label: z.string() })),
+  kpis: z.array(z.string()),
+});
+
+export const DashboardOverviewSchema = z.object({
+  filters: z.object({
+    period: z.string().nullable(),
+    department: z.string().nullable(),
+    employee: z.string().nullable(),
+    kpi_name: z.string().nullable(),
+  }),
+  filter_options: DashboardFilterOptionsSchema,
+  kpis: z.object({
+    total_records: z.number(),
+    valid_records: z.number(),
+    flagged_records: z.number(),
+    rejected_records: z.number(),
+    distinct_employees: z.number(),
+    distinct_departments: z.number(),
+    distinct_kpis: z.number(),
+    total_target: z.number(),
+    total_actual: z.number(),
+    total_variance: z.number(),
+    avg_achievement_pct: z.number().nullable(),
+    median_achievement_pct: z.number().nullable(),
+    target_hit_rate_pct: z.number().nullable(),
+  }),
+  target_vs_actual: z.object({
+    labels: z.array(z.string()),
+    targets: z.array(z.number()),
+    actuals: z.array(z.number()),
+    avg_achievement: z.array(z.number().nullable()),
+  }),
+  employee_rankings: z.object({
+    total_employees: z.number(),
+    items: z.array(
+      z.object({
+        key: z.string(),
+        label: z.string(),
+        department: z.string(),
+        records: z.number(),
+        total_target: z.number(),
+        total_actual: z.number(),
+        avg_achievement_pct: z.number().nullable(),
+        flagged: z.number(),
+      }),
+    ),
+  }),
+  department_comparison: z.array(
+    z.object({
+      department: z.string(),
+      employees: z.number(),
+      records: z.number(),
+      total_target: z.number(),
+      total_actual: z.number(),
+      total_variance: z.number(),
+      avg_achievement_pct: z.number().nullable(),
+      flagged: z.number(),
+    }),
+  ),
+  monthly_trends: z.object({
+    months: z.array(z.string()),
+    records: z.array(z.number()),
+    total_target: z.array(z.number()),
+    total_actual: z.array(z.number()),
+    avg_achievement: z.array(z.number().nullable()),
+  }),
+  quarterly_comparison: z.object({
+    quarters: z.array(z.string()),
+    records: z.array(z.number()),
+    total_target: z.array(z.number()),
+    total_actual: z.array(z.number()),
+    avg_achievement: z.array(z.number().nullable()),
+  }),
+  heatmap: z.object({
+    x_labels: z.array(z.string()),
+    y_labels: z.array(z.string()),
+    z: z.array(z.array(z.number().nullable())),
+    counts: z.array(z.array(z.number())),
+  }),
+  performance_distribution: z.object({
+    bin_labels: z.array(z.string()),
+    counts: z.array(z.number()),
+    min_val: z.number().nullable(),
+    max_val: z.number().nullable(),
+    mean_val: z.number().nullable(),
+    median_val: z.number().nullable(),
+    total_scored: z.number(),
+  }),
+});
+export type DashboardOverview = z.infer<typeof DashboardOverviewSchema>;
+
+export const EmployeeDrilldownSchema = z.object({
+  employee_key: z.string(),
+  employee_id: z.string().nullable(),
+  employee_name: z.string(),
+  department: z.string(),
+  summary: z.object({
+    records: z.number(),
+    valid: z.number(),
+    flagged: z.number(),
+    rejected: z.number(),
+    total_target: z.number(),
+    total_actual: z.number(),
+    total_variance: z.number(),
+    avg_achievement_pct: z.number().nullable(),
+  }),
+  monthly_trend: z.object({
+    months: z.array(z.string()),
+    total_target: z.array(z.number()),
+    total_actual: z.array(z.number()),
+    avg_achievement: z.array(z.number().nullable()),
+  }),
+  by_kpi: z.array(
+    z.object({
+      kpi_name: z.string(),
+      records: z.number(),
+      total_target: z.number(),
+      total_actual: z.number(),
+      avg_achievement_pct: z.number().nullable(),
+    }),
+  ),
+  records: z.array(
+    z.object({
+      period: z.string().nullable(),
+      kpi_name: z.string().nullable(),
+      department: z.string().nullable(),
+      target: z.number().nullable(),
+      actual: z.number().nullable(),
+      unit: z.string().nullable(),
+      achievement_pct: z.number().nullable(),
+      variance: z.number().nullable(),
+      status: z.string(),
+      source_file: z.string(),
+      source_row: z.number(),
+    }),
+  ),
+});
+export type EmployeeDrilldown = z.infer<typeof EmployeeDrilldownSchema>;
+
+export interface DashboardFilterParams {
+  period?: string;
+  department?: string;
+  employee?: string;
+  kpi_name?: string;
+}
+
+function dashboardQuery(filters?: DashboardFilterParams): string {
+  const qs = new URLSearchParams();
+  if (filters?.period) qs.set("period", filters.period);
+  if (filters?.department) qs.set("department", filters.department);
+  if (filters?.employee) qs.set("employee", filters.employee);
+  if (filters?.kpi_name) qs.set("kpi_name", filters.kpi_name);
+  const str = qs.toString();
+  return str ? `?${str}` : "";
+}
+
+export const fetchDashboardOverview = (filters?: DashboardFilterParams) =>
+  apiFetch(`/dashboards/overview${dashboardQuery(filters)}`, DashboardOverviewSchema);
+
+export const fetchEmployeeDrilldown = (employeeKey: string, filters?: Omit<DashboardFilterParams, "employee">) =>
+  apiFetch(`/dashboards/employee/${encodeURIComponent(employeeKey)}${dashboardQuery(filters)}`, EmployeeDrilldownSchema);
+
+export const fetchDashboardCsvBlob = (filters?: DashboardFilterParams) =>
+  apiFetchBlob(`/dashboards/export-csv${dashboardQuery(filters)}`);
+
+export const exportStandaloneHtmlDashboard = (body: {
+  period?: string | null;
+  department?: string | null;
+  employee?: string | null;
+  kpi_name?: string | null;
+  title?: string;
+  theme?: "light" | "dark";
+}) => apiFetch("/dashboards/export-html", ReportHistorySchema, { method: "POST", body });

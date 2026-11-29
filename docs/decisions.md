@@ -64,4 +64,10 @@ The M2 prompt names PyMuPDF, which is AGPL-3.0. The owner already approved repla
 - CSV bundle export supports UTF-8 with BOM (`utf-8-sig`, default on for Excel) and plain UTF-8.
 - PDF executive summary reports use `reportlab` (BSD, promoted from `samples` dev group to main dependencies).
 - `open_report_folder` Tauri command strictly validates that the canonicalized target path is inside `<app_data>/reports` before invoking Explorer/`xdg-open`.
-- LibreOffice (`soffice`) was not installed on this development machine; workbook compliance was verified by re-opening generated `.xlsx` files with both `openpyxl` and `python-calamine` (independent Rust OOXML reader).
+- Workbook openability and formula recalculation (`=SUM`/`=AVERAGE`) verified via headless Microsoft Excel (COM) on Windows (and supports LibreOffice `soffice --headless` when installed).
+
+## 2026-11-29: M5 Dashboards notes
+- Pre-aggregated backend API (`backend/app/analytics/dashboard.py`, `backend/app/api/dashboards.py`) computes KPI cards, target vs actual, employee rankings (capped at top 25), department comparison, monthly trends, quarterly comparison, department × KPI heatmap, performance distribution bins, and employee drill-down so 50k+ row datasets return compact payloads (< 60 KB in < 1s).
+- Frontend uses `plotly.js-cartesian-dist-min` 4.3.1 (MIT, 1.39 MB minimal cartesian bundle supporting bar, line/scatter, heatmap, histogram) with zero external CDN/network calls, light/dark theme reactivity, per-chart PNG export, and session-persisted filters (`sessionStorage`).
+- Standalone interactive HTML report export (`backend/app/reporting/html_dashboard.py`) embeds the local `plotly-cartesian.min.js` bundle and pre-aggregated JSON inline into one self-contained `.html` file recorded in `report_history`, with zero external `<script>`/`<link>` URLs.
+- Tauri CSP `img-src` updated from `'self' data:` to `'self' data: blob:` so offline PNG chart exports work cleanly across WebView2 and WebKitGTK without relaxing any network rules.

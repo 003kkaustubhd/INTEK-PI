@@ -29,7 +29,7 @@ export const NAV_ITEMS: NavItem[] = [
   { path: "/processing", label: "Data Processing", icon: Workflow },
   { path: "/analytics", label: "KPI Analytics", icon: TrendingUp },
   { path: "/reports", label: "Reports", icon: FileSpreadsheet },
-  { path: "/dashboards", label: "Dashboards", icon: PieChart, milestone: "M5", blurb: "Offline interactive dashboards." },
+  { path: "/dashboards", label: "Dashboards", icon: PieChart },
   { path: "/automation", label: "Automation", icon: Clock, milestone: "M7", blurb: "Recipes, schedules and triggers." },
   { path: "/integrations", label: "Integrations", icon: Plug, milestone: "M8A", blurb: "Export destinations such as Looker Studio." },
   { path: "/settings", label: "Settings", icon: Settings },

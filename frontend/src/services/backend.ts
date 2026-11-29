@@ -92,3 +92,21 @@ export async function apiFetch<T>(
   if (response.status === 204) return schema.parse(undefined);
   return schema.parse(await response.json());
 }
+
+export async function apiFetchBlob(path: string): Promise<Blob> {
+  const conn = await connection();
+  let response: Response;
+  try {
+    response = await fetch(`${conn.baseUrl}/api/v1${path}`, {
+      headers: { Authorization: `Bearer ${conn.token}` },
+    });
+  } catch {
+    resetConnection();
+    throw new ApiError("Cannot reach the backend. It may have stopped.");
+  }
+  if (!response.ok) {
+    if (response.status === 401) resetConnection();
+    throw new ApiError(`Backend returned ${response.status}`, response.status);
+  }
+  return response.blob();
+}

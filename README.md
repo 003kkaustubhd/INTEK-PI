@@ -4,10 +4,12 @@ Local-first desktop app for employee KPI reporting (Windows 10/11 and Linux). Yo
 read, processed and stored on your own PC. See [`GEMINI.md`](GEMINI.md) for product rules and
 [`docs/`](docs/) for plans and decisions.
 
-**Status: Milestone 4 (reporting).** M1 foundation, M2 local ingestion, M3 KPI engine, and M4 reporting
-(8-sheet formatted Excel workbooks via openpyxl with fast 50k-row mode, CSV bundles with UTF-8 BOM option,
-PDF executive summaries via ReportLab, configurable report templates, report history with SHA-256 hashes,
-and Reports UI with OS folder reveal). Offline dashboards, watched folders, Gmail, automation, and cloud exports come later.
+**Status: Milestone 5 (dashboards).** M1 foundation, M2 local ingestion, M3 KPI engine, M4 reporting,
+and M5 offline interactive dashboards (pre-aggregated backend API, minimal local Plotly cartesian bundle,
+KPI cards, target vs actual, employee rankings, department comparison, monthly trends, quarterly comparison,
+department × KPI heatmap, performance distribution, employee drill-down, session-persisted filters,
+light/dark chart themes, PNG/CSV exports, and self-contained offline interactive HTML report export).
+Watched folders, Gmail, automation, and cloud exports come later.
 
 ## Architecture
 
