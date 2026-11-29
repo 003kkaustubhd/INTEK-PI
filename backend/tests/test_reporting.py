@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import json
+import shutil
+import subprocess
 import sys
 import time
+import zipfile
 from pathlib import Path
 
 import openpyxl
 import pdfplumber
+import pytest
 from python_calamine import CalamineWorkbook
 
 from app.importers.service import parse_file
@@ -210,6 +215,119 @@ def test_large_50k_rows_excel_time_and_memory(tmp_path: Path) -> None:
     assert tuple(cal.sheet_names) == ALL_SHEETS
     cleaned_rows = cal.get_sheet_by_name("Cleaned_Data").to_python()
     assert len(cleaned_rows) == 50_001  # header + 50,000 rows
+
+    # Verify streaming-mode styling is preserved:
+    # - Cleaned_Data (50k rows) has conditional-formatting zebra rule + achievement rules
+    # - Department_Summary (4 rows) has full per-cell borders/zebra/totals styling
+    with zipfile.ZipFile(out) as zf:
+        cleaned_xml = zf.read("xl/worksheets/sheet2.xml").decode("utf-8", errors="ignore")
+        dept_xml = zf.read("xl/worksheets/sheet4.xml").decode("utf-8", errors="ignore")
+    assert "MOD(ROW(),2)=" in cleaned_xml
+    assert "greaterThanOrEqual" in cleaned_xml
+    assert "<f>SUM(" in dept_xml
+    assert 's="' in dept_xml  # styled cells present in write_only summary sheet
+
+
+def _find_soffice() -> str | None:
+    found = shutil.which("soffice") or shutil.which("libreoffice")
+    if found:
+        return found
+    for candidate in (
+        Path(r"C:\Program Files\LibreOffice\program\soffice.exe"),
+        Path(r"C:\Program Files (x86)\LibreOffice\program\soffice.exe"),
+    ):
+        if candidate.is_file():
+            return str(candidate)
+    return None
+
+
+def _has_ms_excel() -> bool:
+    if sys.platform != "win32":
+        return False
+    return any(
+        Path(p).is_file()
+        for p in (
+            r"C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE",
+            r"C:\Program Files (x86)\Microsoft Office\root\Office16\EXCEL.EXE",
+            r"C:\Program Files\Microsoft Office\Office16\EXCEL.EXE",
+        )
+    )
+
+
+def test_workbook_opens_cleanly_in_excel_or_libreoffice(tmp_path: Path) -> None:
+    """Verify the generated workbook opens cleanly in real Excel or LibreOffice headless
+    and that recalculated =SUM()/=AVERAGE() formulas match the engine's exact totals.
+    """
+    ds = _golden_dataset()
+    out = tmp_path / "golden_office.xlsx"
+    generate_excel_workbook(ds, out, ReportConfig(title="Office Verify Report", branding_text="Synthetic"))
+
+    expected_emp_records = sum(r[4] for r in ds.employee_summary)
+    expected_emp_target = sum(r[5] for r in ds.employee_summary)
+    expected_emp_actual = sum(r[6] for r in ds.employee_summary)
+    expected_dept_records = sum(r[2] for r in ds.department_summary)
+    emp_total_row = 4 + len(ds.employee_summary) + 1
+    dept_total_row = 4 + len(ds.department_summary) + 1
+
+    soffice = _find_soffice()
+    if soffice:
+        conv_dir = tmp_path / "lo_out"
+        conv_dir.mkdir()
+        proc = subprocess.run(
+            [soffice, "--headless", "--convert-to", "xlsx", "--outdir", str(conv_dir), str(out)],
+            capture_output=True, text=True, timeout=60,
+        )
+        assert proc.returncode == 0, f"LibreOffice failed: {proc.stderr}"
+        wb = openpyxl.load_workbook(conv_dir / out.name, data_only=True)
+        assert tuple(wb.sheetnames) == ALL_SHEETS
+        ws_emp = wb["Employee_Summary"]
+        ws_dept = wb["Department_Summary"]
+        assert abs(float(ws_emp.cell(emp_total_row, 5).value) - expected_emp_records) < 0.01
+        assert abs(float(ws_emp.cell(emp_total_row, 6).value) - expected_emp_target) < 0.01
+        assert abs(float(ws_emp.cell(emp_total_row, 7).value) - expected_emp_actual) < 0.01
+        assert abs(float(ws_dept.cell(dept_total_row, 3).value) - expected_dept_records) < 0.01
+        wb.close()
+        return
+
+    if _has_ms_excel():
+        ps = (
+            "$ErrorActionPreference = 'Stop'; "
+            "$excel = New-Object -ComObject Excel.Application; "
+            "$excel.Visible = $false; $excel.DisplayAlerts = $false; "
+            "try { "
+            f"  $wb = $excel.Workbooks.Open('{str(out)}', 0, $true); "
+            "  $excel.CalculateFull(); "
+            "  $sheets = @($wb.Worksheets | ForEach-Object { $_.Name }); "
+            "  $emp = $wb.Worksheets.Item('Employee_Summary'); "
+            "  $dept = $wb.Worksheets.Item('Department_Summary'); "
+            "  $res = @{ "
+            "    sheets = $sheets; "
+            f"    emp_records = [double]$emp.Cells.Item({emp_total_row}, 5).Value2; "
+            f"    emp_target = [double]$emp.Cells.Item({emp_total_row}, 6).Value2; "
+            f"    emp_actual = [double]$emp.Cells.Item({emp_total_row}, 7).Value2; "
+            f"    dept_records = [double]$dept.Cells.Item({dept_total_row}, 3).Value2; "
+            "  }; "
+            "  $res | ConvertTo-Json -Compress; "
+            "  $wb.Close($false); "
+            "} finally { "
+            "  $excel.Quit(); "
+            "  [System.Runtime.Interopservices.Marshal]::ReleaseComObject($excel) | Out-Null; "
+            "}"
+        )
+        proc = subprocess.run(
+            ["powershell", "-NoProfile", "-Command", ps],
+            capture_output=True, text=True, timeout=60,
+        )
+        assert proc.returncode == 0, f"Excel COM open failed: {proc.stderr}\n{proc.stdout}"
+        data = json.loads(proc.stdout.strip())
+        assert tuple(data["sheets"]) == ALL_SHEETS
+        assert abs(data["emp_records"] - expected_emp_records) < 0.01
+        assert abs(data["emp_target"] - expected_emp_target) < 0.01
+        assert abs(data["emp_actual"] - expected_emp_actual) < 0.01
+        assert abs(data["dept_records"] - expected_dept_records) < 0.01
+        return
+
+    pytest.skip("Neither LibreOffice nor Microsoft Excel is installed on this machine")
 
 
 def test_reports_api_templates_generate_history_and_delete(client) -> None:

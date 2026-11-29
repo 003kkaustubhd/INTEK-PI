@@ -9,7 +9,7 @@ from typing import Any
 
 from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
-from openpyxl.formatting.rule import CellIsRule
+from openpyxl.formatting.rule import CellIsRule, FormulaRule
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
@@ -106,12 +106,15 @@ def _write_table_sheet(
     title: str | None = None,
     branding: str | None = None,
     ach_col_idx: int | None = None,
+    float_cols: tuple[int, ...] = (),
     sum_cols: tuple[int, ...] = (),
     avg_cols: tuple[int, ...] = (),
     is_quality: bool = False,
 ) -> None:
     ws = wb.create_sheet(title=sheet_name)
     _set_widths(ws, headers, rows)
+    for col_i in float_cols:
+        ws.column_dimensions[get_column_letter(col_i)].number_format = "#,##0.00"
 
     header_row_num = 1
     if title:
@@ -138,6 +141,7 @@ def _write_table_sheet(
             c.fill = _HEADER_FILL
             c.font = _HEADER_FONT
             c.alignment = Alignment(horizontal="center", vertical="center")
+            c.border = _BORDER
             hcells.append(c)
         ws.append(hcells)
     else:
@@ -150,11 +154,35 @@ def _write_table_sheet(
 
     data_start = header_row_num + 1
     data_end = data_start + len(rows) - 1
+    last_col = get_column_letter(len(headers))
 
     # Data rows
     if write_only:
-        for r in rows:
-            ws.append([_safe_cell(v) for v in r])
+        if len(rows) <= 5000:
+            # Small/summary sheets inside a large workbook still get full per-cell styling.
+            for offset, r in enumerate(rows):
+                zebra = offset % 2 == 1
+                rcells = []
+                for v in r:
+                    c = WriteOnlyCell(ws, value=_safe_cell(v))
+                    if zebra:
+                        c.fill = _ZEBRA_FILL
+                    c.border = _BORDER
+                    if isinstance(v, float):
+                        c.number_format = "#,##0.00"
+                    rcells.append(c)
+                ws.append(rcells)
+        else:
+            # Large sheets (>5,000 rows): stream raw values for speed/memory and apply
+            # zero-overhead conditional-formatting zebra striping + column number formats.
+            for r in rows:
+                ws.append([_safe_cell(v) for v in r])
+            if data_end >= data_start:
+                parity = data_start % 2
+                ws.conditional_formatting.add(
+                    f"A{data_start}:{last_col}{data_end}",
+                    FormulaRule(formula=[f"MOD(ROW(),2)={1 - parity}"], fill=_ZEBRA_FILL),
+                )
     else:
         for offset, r in enumerate(rows):
             rnum = data_start + offset
@@ -183,10 +211,13 @@ def _write_table_sheet(
                 total_vals.append(None)
         if write_only:
             tcells = []
-            for v in total_vals:
+            for col_i, v in enumerate(total_vals, start=1):
                 c = WriteOnlyCell(ws, value=v)
                 c.fill = _TOTAL_FILL
                 c.font = _TOTAL_FONT
+                c.border = _BORDER
+                if col_i in sum_cols or col_i in avg_cols:
+                    c.number_format = "#,##0.00"
                 tcells.append(c)
             ws.append(tcells)
         else:
@@ -200,7 +231,6 @@ def _write_table_sheet(
 
     # Frozen header + AutoFilter + Conditional formatting
     ws.freeze_panes = f"A{data_start}"
-    last_col = get_column_letter(len(headers))
     ws.auto_filter.ref = f"A{header_row_num}:{last_col}{max(header_row_num, data_end)}"
     if ach_col_idx is not None:
         _apply_achievement_cf(ws, get_column_letter(ach_col_idx), data_start, data_end)
@@ -225,32 +255,35 @@ def generate_excel_workbook(
         wb.remove(wb.active)
 
     if "Raw_Data" in selected:
-        _write_table_sheet(wb, "Raw_Data", RAW_HEADERS, dataset.raw_rows, write_only=write_only)
+        _write_table_sheet(wb, "Raw_Data", RAW_HEADERS, dataset.raw_rows, write_only=write_only, float_cols=(9, 10))
     if "Cleaned_Data" in selected:
-        _write_table_sheet(wb, "Cleaned_Data", CLEANED_HEADERS, dataset.cleaned_rows, write_only=write_only, ach_col_idx=10)
+        _write_table_sheet(
+            wb, "Cleaned_Data", CLEANED_HEADERS, dataset.cleaned_rows,
+            write_only=write_only, ach_col_idx=10, float_cols=(7, 8, 10, 11, 12),
+        )
     if "Employee_Summary" in selected:
         _write_table_sheet(
             wb, "Employee_Summary", EMP_HEADERS, dataset.employee_summary,
             write_only=write_only, title=f"{cfg.title} — Employee Summary", branding=cfg.branding_text,
-            ach_col_idx=9, sum_cols=(5, 6, 7, 8, 10), avg_cols=(9,),
+            ach_col_idx=9, float_cols=(6, 7, 8, 9), sum_cols=(5, 6, 7, 8, 10), avg_cols=(9,),
         )
     if "Department_Summary" in selected:
         _write_table_sheet(
             wb, "Department_Summary", DEPT_HEADERS, dataset.department_summary,
             write_only=write_only, title=f"{cfg.title} — Department Summary", branding=cfg.branding_text,
-            ach_col_idx=7, sum_cols=(2, 3, 4, 5, 6, 8), avg_cols=(7,),
+            ach_col_idx=7, float_cols=(4, 5, 6, 7), sum_cols=(2, 3, 4, 5, 6, 8), avg_cols=(7,),
         )
     if "KPI_Analysis" in selected:
         _write_table_sheet(
             wb, "KPI_Analysis", KPI_HEADERS, dataset.kpi_analysis,
             write_only=write_only, title=f"{cfg.title} — KPI Analysis", branding=cfg.branding_text,
-            ach_col_idx=5, sum_cols=(2, 3, 4, 8), avg_cols=(5,),
+            ach_col_idx=5, float_cols=(3, 4, 5, 6, 7), sum_cols=(2, 3, 4, 8), avg_cols=(5,),
         )
     if "Monthly_Trends" in selected:
         _write_table_sheet(
             wb, "Monthly_Trends", MONTH_HEADERS, dataset.monthly_trends,
             write_only=write_only, title=f"{cfg.title} — Monthly Trends", branding=cfg.branding_text,
-            ach_col_idx=6, sum_cols=(2, 3, 4, 5), avg_cols=(6,),
+            ach_col_idx=6, float_cols=(3, 4, 5, 6), sum_cols=(2, 3, 4, 5), avg_cols=(6,),
         )
     if "Dashboard_Data" in selected:
         _write_table_sheet(
