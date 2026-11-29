@@ -4,8 +4,8 @@ Local-first desktop app for employee KPI reporting (Windows 10/11 and Linux). Yo
 read, processed and stored on your own PC. See [`GEMINI.md`](GEMINI.md) for product rules and
 [`docs/`](docs/) for plans and decisions.
 
-**Status: Milestone 1 (foundation).** Shell, UI skeleton, managed backend, secure local IPC,
-SQLite, logging and health. Importing, KPI logic, reports and dashboards come in later milestones.
+**Status: Milestone 2 (local ingestion) in progress.** M1 foundation plus parsers for CSV, XLSX/XLS, DOCX, PDF,
+SQLite/SQL, JSON/TXT and OCR images, and an import API. The import UI, KPI logic, reports and dashboards come later.
 
 ## Architecture
 

@@ -1,0 +1,258 @@
+{
+  "files": {
+    "hr_export.sql": {
+      "kind": "sql",
+      "tables": [
+        {
+          "columns": 4,
+          "name": "employees",
+          "rows": 8
+        },
+        {
+          "columns": 5,
+          "name": "kpi_results",
+          "rows": 12
+        }
+      ],
+      "text_contains": [],
+      "warnings": [
+        "DESTRUCTIVE_SQL",
+        "PRAGMA_SQL"
+      ]
+    },
+    "hr_export.sqlite": {
+      "kind": "sqlite",
+      "tables": [
+        {
+          "columns": 6,
+          "name": "employees",
+          "rows": 8
+        },
+        {
+          "columns": 6,
+          "name": "kpi_results",
+          "rows": 12
+        }
+      ],
+      "text_contains": [],
+      "warnings": [
+        "VIEWS_NOT_READ"
+      ]
+    },
+    "kpi_legacy_2012.xls": {
+      "kind": "xls",
+      "tables": [
+        {
+          "columns": 5,
+          "name": "2012 Results",
+          "rows": 7
+        },
+        {
+          "columns": 2,
+          "name": "Targets",
+          "rows": 4
+        }
+      ],
+      "text_contains": [],
+      "warnings": []
+    },
+    "kpi_q1_emp_id.csv": {
+      "kind": "csv",
+      "tables": [
+        {
+          "columns": 7,
+          "name": "kpi_q1_emp_id",
+          "rows": 13
+        }
+      ],
+      "text_contains": [],
+      "warnings": []
+    },
+    "kpi_q2_employee_code.csv": {
+      "kind": "csv",
+      "tables": [
+        {
+          "columns": 7,
+          "name": "kpi_q2_employee_code",
+          "rows": 11
+        }
+      ],
+      "text_contains": [],
+      "warnings": [
+        "ENCODING_FALLBACK"
+      ]
+    },
+    "kpi_q3_staff_no.csv": {
+      "kind": "csv",
+      "tables": [
+        {
+          "columns": 8,
+          "name": "kpi_q3_staff_no",
+          "rows": 10
+        }
+      ],
+      "text_contains": [],
+      "warnings": [
+        "RAGGED_ROWS"
+      ]
+    },
+    "kpi_report_multisheet.xlsx": {
+      "kind": "xlsx",
+      "tables": [
+        {
+          "columns": 7,
+          "name": "Summary",
+          "rows": 8
+        },
+        {
+          "columns": 6,
+          "name": "Q1 Data",
+          "rows": 13
+        },
+        {
+          "columns": 1,
+          "name": "Notes",
+          "rows": 3
+        },
+        {
+          "columns": 2,
+          "name": "Lookup",
+          "rows": 4
+        }
+      ],
+      "text_contains": [],
+      "warnings": [
+        "HIDDEN_SHEET",
+        "MERGED_CELLS"
+      ]
+    },
+    "kpi_scanned.pdf": {
+      "kind": "pdf",
+      "tables": [
+        {
+          "columns": 4,
+          "name": "Page 1 table 1 (OCR)",
+          "rows": 6
+        }
+      ],
+      "text_contains": [
+        "SCANNED KPI REPORT",
+        "E1001"
+      ],
+      "warnings": [
+        "OCR_TABLE_INFERRED",
+        "OCR_USED"
+      ]
+    },
+    "kpi_table_text.pdf": {
+      "kind": "pdf",
+      "tables": [
+        {
+          "columns": 4,
+          "name": "Page 1 table 1",
+          "rows": 6
+        },
+        {
+          "columns": 3,
+          "name": "Page 2 table 1",
+          "rows": 4
+        }
+      ],
+      "text_contains": [
+        "KPI Table Report",
+        "End of report"
+      ],
+      "warnings": []
+    },
+    "meeting_notes.txt": {
+      "kind": "txt",
+      "tables": [],
+      "text_contains": [
+        "Weekly KPI sync",
+        "Action: review"
+      ],
+      "warnings": []
+    },
+    "nested_kpi.json": {
+      "kind": "json",
+      "tables": [
+        {
+          "columns": 3,
+          "name": "department_results",
+          "rows": 3
+        },
+        {
+          "columns": 2,
+          "name": "company_summary",
+          "rows": 1
+        },
+        {
+          "columns": 2,
+          "name": "other_fields",
+          "rows": 1
+        }
+      ],
+      "text_contains": [],
+      "warnings": []
+    },
+    "performance_review.docx": {
+      "kind": "docx",
+      "tables": [
+        {
+          "columns": 3,
+          "name": "Table 1",
+          "rows": 5
+        },
+        {
+          "columns": 4,
+          "name": "Table 2",
+          "rows": 4
+        }
+      ],
+      "text_contains": [
+        "Performance Review",
+        "End of document"
+      ],
+      "warnings": [
+        "MERGED_CELLS"
+      ]
+    },
+    "scanned_note.png": {
+      "kind": "image",
+      "tables": [],
+      "text_contains": [
+        "Quarterly review note",
+        "synthetic manager"
+      ],
+      "warnings": [
+        "OCR_USED"
+      ]
+    },
+    "targets_pipe.txt": {
+      "kind": "txt",
+      "tables": [
+        {
+          "columns": 4,
+          "name": "Table 1",
+          "rows": 7
+        }
+      ],
+      "text_contains": [],
+      "warnings": [
+        "TABLE_INFERRED"
+      ]
+    },
+    "team_targets.json": {
+      "kind": "json",
+      "tables": [
+        {
+          "columns": 6,
+          "name": "$",
+          "rows": 6
+        }
+      ],
+      "text_contains": [],
+      "warnings": []
+    }
+  }
+}

@@ -38,3 +38,16 @@ M0 complete. M1 started on owner instruction ("start from the clean scaffold").
 - **Proven:** our Rust shell and Python backend make no external connections; the page makes none; the app starts and works normally (backend ready, UI healthy).
 - **Open decision for the owner:** accept and document it (Windows runtime behaviour, no app data involved) or require a per-machine firewall block. A per-program block of msedgewebview2.exe also affects every other WebView2 app on the PC.
 - **How to test it yourself:** scripts/strict-network-test.ps1 (Administrator PowerShell). See README, "Strict network test".
+
+## 2026-11-26: Owner decision on WebView2 outbound traffic: Option 1 (accept and document)
+The Windows WebView2 runtime may contact Microsoft (probably substrate.office.com) as part of its own operation. It cannot be switched off with browser arguments, no application data passes through it, and the app's own code (shell, backend, page) makes no external connections. Accepted as a known exception to the "no phone-home dependency" rule. Required wording for privacy docs: *"KPI Intelligence makes no network connections of its own while Offline mode is on. Windows' built-in browser component (WebView2) may contact Microsoft as part of its normal operation; no KPI Intelligence data is sent through it."* Revisit if a customer requires a firewall block or if Linux (WebKitGTK) testing shows different behavior.
+
+## 2026-11-26: PDF library for M2
+The M2 prompt names PyMuPDF, which is AGPL-3.0. The owner already approved replacing it (see above). M2 therefore uses pdfplumber (text and tables) and pypdfium2 (page rendering for OCR). PyMuPDF is not used.
+
+## 2026-11-29: M2 notes
+- Import API (`/api/v1/imports`): the app references files where they are, hashes them (SHA-256) and stores only a summary (table names, shapes, warning codes) in SQLite. Identical content is imported once. Originals are never copied, moved or modified; deleting an import record never deletes the file.
+- Preview re-reads the original and refuses (409) if the file changed since import.
+- JSON objects with arrays plus loose fields: small objects become one-row tables and remaining scalars go to an `other_fields` table, so nothing is dropped.
+- **Tesseract is not installed on the development machine.** The OCR code path (scanned PDF, PNG) is written but untested here; its two tests are skipped and will run once Tesseract is installed. Without Tesseract, scanned pages are reported (`SCANNED_PAGES_SKIPPED`) and images are rejected with an install hint; nothing is silently dropped.
+- Dev-only packages added (flagged): `reportlab`, `xlwt` (sample-file generator).

@@ -1,0 +1,11 @@
+Employee Code;Full Name;Dept;Period;Metric;Goal;Result
+E1001;Asha Testperson;Sales;15/04/2026;Revenue;1,250.50;1,300.00
+E1002;José Sampleton;Sales;2026-04-15;Revenue;1,250.50;980.25
+E1003;Mei Demoworth;Support;Apr 15, 2026;Tickets;200;215
+E1004;Luís Fakeman;Support;04-15-26;Tickets;200;
+E1005;Zoë Placeholder;Quality;15.04.2026;Score;90;93,5
+E1006;Omar Mockridge;Quality;2026/04/15;Score;90;N/A
+E1007;Nina Syntheta;Sales;15 April 2026;Revenue;1,250.50;1,410.75
+E1008;Tomás Exampleby;Support;20260415;Tickets;200;190
+E1009;Priya Dummyson;Quality;15/04/2026;Score;90;88
+E1010;Jonas Notreal;Sales;;Revenue;1,250.50;1,100.00

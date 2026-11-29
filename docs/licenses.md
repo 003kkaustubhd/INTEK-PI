@@ -138,3 +138,20 @@ Date opened: 2026-11-26 (M0) · Owner: project maintainers · Rule: shipped code
 | getrandom (Rust) | OS random source for the per-launch token | MIT or Apache-2.0 | Know | Only direct Rust dependency added beyond Tauri, serde, serde_json |
 | opentelemetry-api (Python, transitive) | Pulled in by a FastAPI dependency | Apache-2.0 | Know | Verify it makes no network calls (no exporter configured); check with pip-licenses at M1 close |
 | Microsoft Edge WebView2 runtime | Windows webview | Microsoft proprietary | Doc | See flag F4 and the network finding in README |
+
+## 7. Added during M2 (ingestion)
+
+Versions are from `backend/uv.lock`; licenses read from the installed package metadata on 2026-11-29.
+
+| Component | Use | License | Verified | Note |
+|---|---|---|---|---|
+| openpyxl 3.1.5 | Excel (kept for M4 report writing; M2 reads via calamine) | MIT | Metadata | On the GEMINI.md list |
+| python-calamine 0.9.1 | Fast read-only XLSX/XLS parsing | MIT | Metadata | On the GEMINI.md list |
+| python-docx 1.2.0 | DOCX text and tables | MIT | Metadata | On the GEMINI.md list; pulls lxml (BSD-3-Clause) |
+| pdfplumber 0.11.11 | PDF text and tables | MIT | Metadata | Replaces PyMuPDF (AGPL), owner-approved |
+| pdfminer.six | PDF engine behind pdfplumber | MIT | Metadata | Transitive |
+| pypdfium2 5.15.2 | Render PDF pages for OCR | BSD-3-Clause / Apache-2.0 (bundles PDFium, BSD-3-Clause) | Metadata | Replaces PyMuPDF; dependency-license text should be shipped in M9 notices |
+| pytesseract 0.3.13 | Python wrapper that runs the Tesseract binary | Apache-2.0 | Metadata | On the GEMINI.md list |
+| Tesseract OCR (system binary) | OCR engine | Apache-2.0 | Doc | **Not bundled yet.** Must be installed separately; bundling strategy is an open M9 decision |
+| pillow 13.0.0 | Image handling for OCR | MIT-CMU (HPND) | Metadata | Permissive |
+| reportlab 5.1.2, xlwt 1.3.0 | **Sample-file generator only** (`samples` dependency group) | BSD / BSD | Metadata | Dev-only, not shipped. Not on the GEMINI.md list: flagged to owner |

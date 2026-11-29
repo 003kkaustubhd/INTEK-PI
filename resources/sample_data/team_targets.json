@@ -1,0 +1,92 @@
+[
+  {
+    "employee": {
+      "id": "E1001",
+      "name": "Asha Testperson"
+    },
+    "targets": {
+      "sales": 100,
+      "tickets": 200
+    },
+    "tags": [
+      "synthetic",
+      "sales"
+    ],
+    "active": true
+  },
+  {
+    "employee": {
+      "id": "E1002",
+      "name": "Ravi Sampleton"
+    },
+    "targets": {
+      "sales": 101,
+      "tickets": 200
+    },
+    "tags": [
+      "synthetic",
+      "sales"
+    ],
+    "active": true
+  },
+  {
+    "employee": {
+      "id": "E1003",
+      "name": "Mei Demoworth"
+    },
+    "targets": {
+      "sales": 102,
+      "tickets": 200
+    },
+    "tags": [
+      "synthetic",
+      "support"
+    ],
+    "active": true
+  },
+  {
+    "employee": {
+      "id": "E1004",
+      "name": "Luis Fakeman"
+    },
+    "targets": {
+      "sales": 103,
+      "tickets": 200
+    },
+    "tags": [
+      "synthetic",
+      "support"
+    ],
+    "active": false
+  },
+  {
+    "employee": {
+      "id": "E1005",
+      "name": "Zoe Placeholder"
+    },
+    "targets": {
+      "sales": 104,
+      "tickets": 200
+    },
+    "tags": [
+      "synthetic",
+      "quality"
+    ],
+    "active": true
+  },
+  {
+    "employee": {
+      "id": "E1006",
+      "name": "Omar Mockridge"
+    },
+    "targets": {
+      "sales": 105,
+      "tickets": 200
+    },
+    "tags": [
+      "synthetic",
+      "quality"
+    ],
+    "active": true
+  }
+]

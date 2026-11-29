@@ -1,0 +1,6 @@
+Weekly KPI sync (SYNTHETIC)
+Attendees: Asha Testperson, Ravi Sampleton
+
+1. Revenue is behind target in the north region.
+2. Support tickets closed within SLA: 94 percent.
+3. Action: review the Q2 targets next week.

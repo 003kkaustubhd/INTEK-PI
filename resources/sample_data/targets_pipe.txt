@@ -1,0 +1,7 @@
+Staff No|Name|Target|Actual
+E1001|Asha Testperson|100|85
+E1002|Ravi Sampleton|100|86
+E1003|Mei Demoworth|100|87
+E1004|Luis Fakeman|100|88
+E1005|Zoe Placeholder|100|89
+E1006|Omar Mockridge|100|90

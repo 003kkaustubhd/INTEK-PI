@@ -1,0 +1,25 @@
+{
+  "period": "2026-Q1",
+  "generated_by": "synthetic generator",
+  "department_results": [
+    {
+      "department": "Sales",
+      "headcount": 3,
+      "achievement_pct": 90.5
+    },
+    {
+      "department": "Support",
+      "headcount": 4,
+      "achievement_pct": 91.5
+    },
+    {
+      "department": "Quality",
+      "headcount": 5,
+      "achievement_pct": 92.5
+    }
+  ],
+  "company_summary": {
+    "headcount": 10,
+    "achievement_pct": 92.25
+  }
+}

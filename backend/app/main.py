@@ -13,7 +13,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from sqlalchemy.orm import sessionmaker
 
 from app import __version__
-from app.api import health, overview, settings as settings_api
+from app.api import health, imports, overview, settings as settings_api
 from app.core.app_settings import log_activity
 from app.core.config import Settings
 from app.database.engine import create_db_engine, init_database
@@ -76,4 +76,5 @@ def create_app(settings: Settings) -> FastAPI:
     app.include_router(health.router, prefix="/api/v1", dependencies=protected)
     app.include_router(settings_api.router, prefix="/api/v1", dependencies=protected)
     app.include_router(overview.router, prefix="/api/v1", dependencies=protected)
+    app.include_router(imports.router, prefix="/api/v1", dependencies=protected)
     return app

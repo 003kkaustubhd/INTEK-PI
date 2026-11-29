@@ -31,8 +31,24 @@ def _v1_initial(conn: Connection) -> None:
         " message TEXT NOT NULL)"  # never put employee data or secrets here
     )
 
+def _v2_imported_files(conn: Connection) -> None:
+    conn.exec_driver_sql(
+        "CREATE TABLE imported_files ("
+        " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        " sha256 TEXT NOT NULL UNIQUE,"  # duplicate detection: same content is imported once
+        " path TEXT NOT NULL,"  # reference only: the original is never copied, moved or modified
+        " display_name TEXT NOT NULL,"
+        " kind TEXT,"
+        " size_bytes INTEGER NOT NULL,"
+        " status TEXT NOT NULL,"  # imported | rejected
+        " imported_at TEXT NOT NULL,"
+        " summary TEXT NOT NULL,"  # JSON: table names/shapes and warning codes; never cell values
+        " error_code TEXT,"
+        " error_message TEXT)"
+    )
 
-MIGRATIONS: list[Callable[[Connection], None]] = [_v1_initial]
+
+MIGRATIONS: list[Callable[[Connection], None]] = [_v1_initial, _v2_imported_files]
 LATEST_VERSION = len(MIGRATIONS)
 
 
