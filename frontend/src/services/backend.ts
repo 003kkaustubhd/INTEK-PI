@@ -76,7 +76,15 @@ export async function apiFetch<T>(
   }
   if (!response.ok) {
     if (response.status === 401) resetConnection();
-    throw new ApiError(`Backend returned ${response.status}`, response.status);
+    let detail = "";
+    try {
+      const body: unknown = await response.json();
+      if (body && typeof body === "object" && "detail" in body && typeof body.detail === "string") detail = body.detail;
+    } catch {
+      /* no JSON body */
+    }
+    throw new ApiError(detail || `Backend returned ${response.status}`, response.status);
   }
+  if (response.status === 204) return schema.parse(undefined);
   return schema.parse(await response.json());
 }

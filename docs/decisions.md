@@ -51,3 +51,4 @@ The M2 prompt names PyMuPDF, which is AGPL-3.0. The owner already approved repla
 - JSON objects with arrays plus loose fields: small objects become one-row tables and remaining scalars go to an `other_fields` table, so nothing is dropped.
 - **Tesseract is now installed on the development machine** and the OCR tests (scanned PDF, PNG) pass against the sample files. Without Tesseract, scanned pages are reported (`SCANNED_PAGES_SKIPPED`) and images are rejected with an install hint; nothing is silently dropped.
 - Dev-only packages added (flagged): `reportlab`, `xlwt` (sample-file generator).
+- Document Manager UI: files arrive by drag-and-drop (Tauri reports the real path) or a pasted path. A native Browse button needs `tauri-plugin-dialog` (Rust + npm), which is not on the approved stack, so it is **not added** pending owner approval. Drag-and-drop is covered by no automated test (the OCR/parsers and the page logic are); verify it by hand in `npm run dev`.
