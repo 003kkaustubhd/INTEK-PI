@@ -277,7 +277,7 @@ def test_cloud_approval_offline_block_scheduled_queue_idempotent_refresh_unpubli
     assert pb["status"] == "published"
     assert fake_sheets.created_count == 1
     assert "lookerstudio.google.com/reporting/create" in pb["looker_url"]
-    assert "ds.ds0.connector=googleSheets" in pb["looker_url"]
+    assert "ds.%2A.connector=googleSheets" in pb["looker_url"]
 
     # Run #3 + Approve -> updates SAME sheet in-place (created_count still 1, cleared before write -> no duplicate rows!)
     client.post(f"/api/v1/automation/recipes/{rec['id']}/run", json={"dry_run": False}, headers=AUTH)

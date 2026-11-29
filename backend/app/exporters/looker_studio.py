@@ -28,27 +28,34 @@ def build_looker_studio_linking_url(
     report_name: str = "INTEK-PI KPI Report",
     template_report_id: str | None = None,
 ) -> str:
-    """Build a verified Looker Studio Linking API URL carrying ONLY resource IDs (never data)."""
+    """Build a verified Looker Studio Linking API URL carrying ONLY resource IDs (never data).
+
+    Uses the wildcard alias `ds.*` when no custom template report ID is supplied (Looker Studio's
+    default blank report rejects `ds0` with "ds0 is not a valid data source alias for this report").
+    """
     params: dict[str, str] = {"r.reportName": report_name}
     if template_report_id and template_report_id.strip():
         params["c.reportId"] = template_report_id.strip()
+        alias = "ds0"
+    else:
+        alias = "*"
 
     if backend == "bigquery":
         parts = remote_id.split(".")
         if len(parts) == 3:
-            params["ds.ds0.connector"] = "bigQuery"
-            params["ds.ds0.type"] = "TABLE"
-            params["ds.ds0.projectId"] = parts[0]
-            params["ds.ds0.datasetId"] = parts[1]
-            params["ds.ds0.tableId"] = parts[2]
+            params[f"ds.{alias}.connector"] = "bigQuery"
+            params[f"ds.{alias}.type"] = "TABLE"
+            params[f"ds.{alias}.projectId"] = parts[0]
+            params[f"ds.{alias}.datasetId"] = parts[1]
+            params[f"ds.{alias}.tableId"] = parts[2]
     else:
         parts = remote_id.split(":")
         sid = parts[0]
         gid = parts[1] if len(parts) > 1 else "0"
-        params["ds.ds0.connector"] = "googleSheets"
-        params["ds.ds0.spreadsheetId"] = sid
-        params["ds.ds0.worksheetId"] = gid
-        params["ds.ds0.hasHeader"] = "true"
+        params[f"ds.{alias}.connector"] = "googleSheets"
+        params[f"ds.{alias}.spreadsheetId"] = sid
+        params[f"ds.{alias}.worksheetId"] = gid
+        params[f"ds.{alias}.hasHeader"] = "true"
 
     return f"https://lookerstudio.google.com/reporting/create?{urlencode(params)}"
 
