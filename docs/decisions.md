@@ -52,3 +52,10 @@ The M2 prompt names PyMuPDF, which is AGPL-3.0. The owner already approved repla
 - **Tesseract is now installed on the development machine** and the OCR tests (scanned PDF, PNG) pass against the sample files. Without Tesseract, scanned pages are reported (`SCANNED_PAGES_SKIPPED`) and images are rejected with an install hint; nothing is silently dropped.
 - Dev-only packages added (flagged): `reportlab`, `xlwt` (sample-file generator).
 - Document Manager UI: supports native **Browse files** (`tauri-plugin-dialog` 2.8.4, MIT OR Apache-2.0, owner-approved, restricted to `dialog:allow-open`), drag-and-drop (Tauri reports the real path), and pasted paths. Covered by automated frontend tests and live desktop end-to-end verification.
+
+## 2026-11-29: M3 KPI Engine notes
+- Canonical schema documented in `docs/canonical-schema.md`.
+- Column detection combines exact/alias matching, fuzzy matching (`difflib.SequenceMatcher`), and value-type checks into a `[0, 1]` confidence score. Reusable mapping profiles are keyed by layout fingerprint (`header_row` + normalized headers).
+- Auto-accept for new layouts (`auto_accept_mappings`) is **OFF by default**; new layouts are flagged for one-time user review in Data Processing, and once approved become reusable profiles applied automatically.
+- Safe formula engine (`backend/app/analytics/formulas.py`) uses Python's `ast.parse(..., mode="eval")` with a strict AST node & identifier whitelist (`Actual`, `Target`, `abs`, `min`, `max`, `round`); `eval` and `exec` are never used.
+- No new third-party dependencies were added for M3 (implemented with stdlib + existing SQLAlchemy/Pydantic/React stack).

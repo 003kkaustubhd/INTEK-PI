@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 
 from app.api.imports import count_imported
+from app.api.processing import count_processed_documents
 from app.core.app_settings import load_settings
 from app.database.models import ActivityLog
 
@@ -46,7 +47,10 @@ def overview(request: Request) -> OverviewResponse:
     with request.app.state.session_factory() as session:
         rows = session.scalars(select(ActivityLog).order_by(ActivityLog.id.desc()).limit(10)).all()
         return OverviewResponse(
-            counters=Counters(files_imported=count_imported(session)),
+            counters=Counters(
+                files_imported=count_imported(session),
+                documents_processed=count_processed_documents(session),
+            ),
             gmail=GmailStatus(),
             offline_mode=load_settings(session).offline_mode,
             recent_activity=[ActivityItem(ts=r.ts, kind=r.kind, message=r.message) for r in rows],

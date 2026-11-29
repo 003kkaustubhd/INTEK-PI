@@ -14,16 +14,18 @@ from .conftest import AUTH
 def test_settings_defaults(client):
     r = client.get("/api/v1/settings", headers=AUTH)
     assert r.status_code == 200
-    assert r.json() == {"offline_mode": False}  # defaults to false
+    assert r.json() == {
+        "offline_mode": False,
+        "auto_accept_mappings": False,
+        "mapping_confidence_threshold": 0.8,
+    }
 
 
 def test_settings_round_trip(client):
     r = client.put("/api/v1/settings", json={"offline_mode": True}, headers=AUTH)
-    assert r.status_code == 200 and r.json() == {"offline_mode": True}
-    assert client.get("/api/v1/settings", headers=AUTH).json() == {"offline_mode": True}
-    assert client.put("/api/v1/settings", json={"offline_mode": False}, headers=AUTH).json() == {
-        "offline_mode": False
-    }
+    assert r.status_code == 200 and r.json()["offline_mode"] is True
+    assert client.get("/api/v1/settings", headers=AUTH).json()["offline_mode"] is True
+    assert client.put("/api/v1/settings", json={"offline_mode": False}, headers=AUTH).json()["offline_mode"] is False
 
 
 def test_settings_rejects_unknown_and_invalid(client):
@@ -35,7 +37,7 @@ def test_settings_persist_across_restart(settings):
     with TestClient(create_app(settings), base_url="http://127.0.0.1") as first:
         first.put("/api/v1/settings", json={"offline_mode": True}, headers=AUTH)
     with TestClient(create_app(settings), base_url="http://127.0.0.1") as second:
-        assert second.get("/api/v1/settings", headers=AUTH).json() == {"offline_mode": True}
+        assert second.get("/api/v1/settings", headers=AUTH).json()["offline_mode"] is True
 
 
 def test_overview_has_real_zero_counters_and_gmail_not_configured(client):

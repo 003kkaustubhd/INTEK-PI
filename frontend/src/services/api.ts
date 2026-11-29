@@ -13,7 +13,11 @@ export const HealthSchema = z.object({
 });
 export type Health = z.infer<typeof HealthSchema>;
 
-export const SettingsSchema = z.object({ offline_mode: z.boolean() });
+export const SettingsSchema = z.object({
+  offline_mode: z.boolean(),
+  auto_accept_mappings: z.boolean().default(false),
+  mapping_confidence_threshold: z.number().default(0.8),
+});
 export type AppSettings = z.infer<typeof SettingsSchema>;
 
 export const OverviewSchema = z.object({
@@ -85,3 +89,148 @@ export const fetchImports = () => apiFetch("/imports", z.array(ImportedFileSchem
 export const importFile = (path: string) => apiFetch("/imports", ImportedFileSchema, { method: "POST", body: { path } });
 export const fetchPreview = (id: number, rows = 50) => apiFetch(`/imports/${id}/preview?rows=${rows}`, PreviewSchema);
 export const deleteImport = (id: number) => apiFetch(`/imports/${id}`, z.undefined(), { method: "DELETE" });
+
+// ---- Processing & KPI Analytics (M3) -------------------------------------------------------
+export const RunSummarySchema = z.object({
+  files_scanned: z.number(),
+  documents_processed: z.number(),
+  records_total: z.number(),
+  records_valid: z.number(),
+  records_flagged: z.number(),
+  records_rejected: z.number(),
+  reviews_pending: z.number(),
+  cleaning_changes: z.number(),
+  quality_issues: z.number(),
+});
+export type RunSummary = z.infer<typeof RunSummarySchema>;
+
+export const MappingReviewSchema = z.object({
+  id: z.number(),
+  import_id: z.number(),
+  source_file: z.string(),
+  source_table: z.string(),
+  layout_key: z.string(),
+  header_row: z.number(),
+  headers: z.array(z.string()),
+  suggested_mapping: z.record(z.string(), z.string()),
+  confidences: z.record(z.string(), z.number()),
+  sample_rows: z.array(z.array(Cell)),
+  status: z.string(),
+  reason: z.string(),
+});
+export type MappingReview = z.infer<typeof MappingReviewSchema>;
+
+export const MappingProfileSchema = z.object({
+  id: z.number(),
+  layout_key: z.string(),
+  name: z.string(),
+  header_row: z.number(),
+  headers: z.array(z.string()),
+  mapping: z.record(z.string(), z.string()),
+  approved: z.boolean(),
+  updated_at: z.string(),
+});
+
+export const ReviewsResponseSchema = z.object({
+  canonical_fields: z.array(z.string()),
+  reviews: z.array(MappingReviewSchema),
+  profiles: z.array(MappingProfileSchema),
+});
+export type ReviewsResponse = z.infer<typeof ReviewsResponseSchema>;
+
+export const CleaningLogSchema = z.object({
+  id: z.number(),
+  source_file: z.string(),
+  source_table: z.string(),
+  source_row: z.number(),
+  field: z.string(),
+  raw_value: z.string().nullable(),
+  cleaned_value: z.string().nullable(),
+  rule: z.string(),
+});
+
+export const QualityIssueSchema = z.object({
+  id: z.number(),
+  source_file: z.string(),
+  source_table: z.string(),
+  source_row: z.number(),
+  severity: z.string(),
+  code: z.string(),
+  field: z.string().nullable(),
+  raw_value: z.string().nullable(),
+  message: z.string(),
+});
+
+export const FormulaValueSchema = z.object({
+  value: z.number().nullable(),
+  status: z.string(),
+  note: z.string().nullable(),
+});
+
+export const KpiRecordSchema = z.object({
+  id: z.number(),
+  import_id: z.number(),
+  source_file: z.string(),
+  source_table: z.string(),
+  source_row: z.number(),
+  employee_id: z.string().nullable(),
+  employee_name: z.string().nullable(),
+  canonical_employee_key: z.string().nullable(),
+  department: z.string().nullable(),
+  period: z.string().nullable(),
+  kpi_name: z.string().nullable(),
+  target: z.number().nullable(),
+  actual: z.number().nullable(),
+  unit: z.string().nullable(),
+  status: z.string(),
+  rejection_reason: z.string().nullable(),
+  kpi_values: z.record(z.string(), FormulaValueSchema),
+});
+export type KpiRecord = z.infer<typeof KpiRecordSchema>;
+
+export const GroupSummarySchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  records: z.number(),
+  avg_achievement_pct: z.number().nullable(),
+  total_target: z.number().nullable(),
+  total_actual: z.number().nullable(),
+  flagged_or_rejected: z.number(),
+});
+
+export const AnalyticsSummarySchema = z.object({
+  total_records: z.number(),
+  valid_records: z.number(),
+  flagged_records: z.number(),
+  rejected_records: z.number(),
+  distinct_employees: z.number(),
+  distinct_departments: z.number(),
+  avg_achievement_pct: z.number().nullable(),
+  by_department: z.array(GroupSummarySchema),
+  by_employee: z.array(GroupSummarySchema),
+  by_kpi: z.array(GroupSummarySchema),
+});
+export type AnalyticsSummary = z.infer<typeof AnalyticsSummarySchema>;
+
+export const FormulaSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  expression: z.string(),
+  unit: z.string().nullable(),
+  is_default: z.boolean(),
+  enabled: z.boolean(),
+});
+export type Formula = z.infer<typeof FormulaSchema>;
+
+export const runProcessing = () => apiFetch("/processing/run", RunSummarySchema, { method: "POST" });
+export const fetchReviews = () => apiFetch("/processing/reviews", ReviewsResponseSchema);
+export const approveReview = (id: number, mapping: Record<string, string>, name?: string) =>
+  apiFetch(`/processing/reviews/${id}/approve`, RunSummarySchema, { method: "POST", body: { mapping, name } });
+export const fetchCleaningLog = () => apiFetch("/processing/cleaning-log?limit=200", z.array(CleaningLogSchema));
+export const fetchQualityIssues = () => apiFetch("/processing/issues?limit=500", z.array(QualityIssueSchema));
+export const fetchKpiRecords = () => apiFetch("/analytics/records?limit=500", z.array(KpiRecordSchema));
+export const fetchAnalyticsSummary = () => apiFetch("/analytics/summary", AnalyticsSummarySchema);
+export const fetchFormulas = () => apiFetch("/analytics/formulas", z.array(FormulaSchema));
+export const saveFormula = (body: { key: string; label: string; expression: string; unit?: string | null; enabled?: boolean }) =>
+  apiFetch("/analytics/formulas", FormulaSchema, { method: "POST", body });
+export const deleteFormula = (key: string) => apiFetch(`/analytics/formulas/${key}`, z.undefined(), { method: "DELETE" });

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import Integer, String
+from sqlalchemy import Float, Integer, String
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -41,3 +41,99 @@ class ImportedFile(Base):
     summary: Mapped[str] = mapped_column(String)  # JSON
     error_code: Mapped[str | None] = mapped_column(String, nullable=True)
     error_message: Mapped[str | None] = mapped_column(String, nullable=True)
+
+
+class MappingProfile(Base):
+    __tablename__ = "mapping_profiles"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    layout_key: Mapped[str] = mapped_column(String, unique=True)
+    name: Mapped[str] = mapped_column(String)
+    header_row: Mapped[int] = mapped_column(Integer)
+    headers_json: Mapped[str] = mapped_column(String)
+    mapping_json: Mapped[str] = mapped_column(String)
+    confidence_json: Mapped[str] = mapped_column(String)
+    approved: Mapped[int] = mapped_column(Integer, default=1)
+    created_at: Mapped[str] = mapped_column(String)
+    updated_at: Mapped[str] = mapped_column(String)
+
+
+class KpiFormula(Base):
+    __tablename__ = "kpi_formulas"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    key: Mapped[str] = mapped_column(String, unique=True)
+    label: Mapped[str] = mapped_column(String)
+    expression: Mapped[str] = mapped_column(String)
+    unit: Mapped[str | None] = mapped_column(String, nullable=True)
+    is_default: Mapped[int] = mapped_column(Integer, default=0)
+    enabled: Mapped[int] = mapped_column(Integer, default=1)
+    updated_at: Mapped[str] = mapped_column(String)
+
+
+class KpiRecord(Base):
+    __tablename__ = "kpi_records"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    import_id: Mapped[int] = mapped_column(Integer)
+    source_file: Mapped[str] = mapped_column(String)
+    source_table: Mapped[str] = mapped_column(String)
+    source_row: Mapped[int] = mapped_column(Integer)
+    employee_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    employee_name: Mapped[str | None] = mapped_column(String, nullable=True)
+    canonical_employee_key: Mapped[str | None] = mapped_column(String, nullable=True)
+    department: Mapped[str | None] = mapped_column(String, nullable=True)
+    period: Mapped[str | None] = mapped_column(String, nullable=True)
+    kpi_name: Mapped[str | None] = mapped_column(String, nullable=True)
+    target: Mapped[float | None] = mapped_column(Float, nullable=True)
+    actual: Mapped[float | None] = mapped_column(Float, nullable=True)
+    unit: Mapped[str | None] = mapped_column(String, nullable=True)
+    status: Mapped[str] = mapped_column(String)
+    rejection_reason: Mapped[str | None] = mapped_column(String, nullable=True)
+    kpi_values_json: Mapped[str] = mapped_column(String)
+
+
+class CleaningLogEntry(Base):
+    __tablename__ = "cleaning_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    import_id: Mapped[int] = mapped_column(Integer)
+    source_file: Mapped[str] = mapped_column(String)
+    source_table: Mapped[str] = mapped_column(String)
+    source_row: Mapped[int] = mapped_column(Integer)
+    field: Mapped[str] = mapped_column(String)
+    raw_value: Mapped[str | None] = mapped_column(String, nullable=True)
+    cleaned_value: Mapped[str | None] = mapped_column(String, nullable=True)
+    rule: Mapped[str] = mapped_column(String)
+
+
+class DataQualityIssueRow(Base):
+    __tablename__ = "data_quality_issues"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    import_id: Mapped[int] = mapped_column(Integer)
+    source_file: Mapped[str] = mapped_column(String)
+    source_table: Mapped[str] = mapped_column(String)
+    source_row: Mapped[int] = mapped_column(Integer)
+    severity: Mapped[str] = mapped_column(String)
+    code: Mapped[str] = mapped_column(String)
+    field: Mapped[str | None] = mapped_column(String, nullable=True)
+    raw_value: Mapped[str | None] = mapped_column(String, nullable=True)
+    message: Mapped[str] = mapped_column(String)
+
+
+class MappingReviewRow(Base):
+    __tablename__ = "mapping_reviews"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    import_id: Mapped[int] = mapped_column(Integer)
+    source_file: Mapped[str] = mapped_column(String)
+    source_table: Mapped[str] = mapped_column(String)
+    layout_key: Mapped[str] = mapped_column(String)
+    header_row: Mapped[int] = mapped_column(Integer)
+    headers_json: Mapped[str] = mapped_column(String)
+    suggested_mapping_json: Mapped[str] = mapped_column(String)
+    confidence_json: Mapped[str] = mapped_column(String)
+    sample_rows_json: Mapped[str] = mapped_column(String)
+    status: Mapped[str] = mapped_column(String)
+    reason: Mapped[str] = mapped_column(String)

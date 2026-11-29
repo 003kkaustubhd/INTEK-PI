@@ -4,8 +4,11 @@ Local-first desktop app for employee KPI reporting (Windows 10/11 and Linux). Yo
 read, processed and stored on your own PC. See [`GEMINI.md`](GEMINI.md) for product rules and
 [`docs/`](docs/) for plans and decisions.
 
-**Status: Milestone 2 (local ingestion).** M1 foundation plus parsers for CSV, XLSX/XLS, DOCX, PDF,
-SQLite/SQL, JSON/TXT and OCR images, and an import API. The Document Manager page imports via native file picker (Browse files), drag-and-drop, or pasted path and previews files. KPI logic, reports and dashboards come later.
+**Status: Milestone 3 (KPI engine).** M1 foundation, M2 local ingestion (CSV, XLSX/XLS, DOCX, PDF,
+SQLite/SQL, JSON/TXT, OCR images), and M3 KPI engine (column detection & reusable mapping profiles,
+cleaning & normalization with full log, employee/department identity matching, validation & data-quality
+report, multi-file consolidation with lineage, safe AST formula engine, Data Processing & KPI Analytics UI).
+Reporting, dashboards, watched folders, Gmail, and automation come in later milestones.
 
 ## Architecture
 

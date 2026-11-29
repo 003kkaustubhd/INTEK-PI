@@ -76,6 +76,49 @@ export function SettingsPage() {
       </Card>
 
       <Card>
+        <CardTitle>Column mapping</CardTitle>
+        {settings.isError ? (
+          <ErrorState title="Could not load settings" message={String(settings.error)} onRetry={() => settings.refetch()} />
+        ) : !settings.data ? (
+          <LoadingState />
+        ) : (
+          <div className="space-y-4">
+            <label className="flex cursor-pointer items-start gap-3">
+              <input
+                type="checkbox"
+                className="mt-1 h-4 w-4 accent-[var(--primary)]"
+                checked={settings.data.auto_accept_mappings}
+                disabled={save.isPending}
+                onChange={(e) => save.mutate({ auto_accept_mappings: e.target.checked })}
+              />
+              <span>
+                <span className="block text-sm font-medium">Auto-accept high-confidence column mappings</span>
+                <span className="block text-sm text-muted-foreground">
+                  Off by default. When off, every new file layout is held for one-time review before its profile is saved.
+                </span>
+              </span>
+            </label>
+            <label className="flex items-center justify-between gap-4 text-sm">
+              <span className="text-muted-foreground">Auto-accept confidence threshold (0.50 – 1.00)</span>
+              <input
+                type="number"
+                min={0.5}
+                max={1.0}
+                step={0.05}
+                value={settings.data.mapping_confidence_threshold}
+                disabled={save.isPending}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  if (!Number.isNaN(v) && v >= 0.5 && v <= 1.0) save.mutate({ mapping_confidence_threshold: v });
+                }}
+                className="h-8 w-24 rounded-md border border-border bg-background px-2 text-right tabular-nums"
+              />
+            </label>
+          </div>
+        )}
+      </Card>
+
+      <Card>
         <CardTitle>Interface preferences</CardTitle>
         <ConfirmDialog
           trigger={<Button variant="outline">Reset interface preferences</Button>}

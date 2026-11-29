@@ -48,7 +48,94 @@ def _v2_imported_files(conn: Connection) -> None:
     )
 
 
-MIGRATIONS: list[Callable[[Connection], None]] = [_v1_initial, _v2_imported_files]
+def _v3_kpi_engine(conn: Connection) -> None:
+    conn.exec_driver_sql(
+        "CREATE TABLE mapping_profiles ("
+        " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        " layout_key TEXT NOT NULL UNIQUE,"
+        " name TEXT NOT NULL,"
+        " header_row INTEGER NOT NULL,"
+        " headers_json TEXT NOT NULL,"
+        " mapping_json TEXT NOT NULL,"
+        " confidence_json TEXT NOT NULL,"
+        " approved INTEGER NOT NULL DEFAULT 1,"
+        " created_at TEXT NOT NULL,"
+        " updated_at TEXT NOT NULL)"
+    )
+    conn.exec_driver_sql(
+        "CREATE TABLE kpi_formulas ("
+        " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        " key TEXT NOT NULL UNIQUE,"
+        " label TEXT NOT NULL,"
+        " expression TEXT NOT NULL,"
+        " unit TEXT,"
+        " is_default INTEGER NOT NULL DEFAULT 0,"
+        " enabled INTEGER NOT NULL DEFAULT 1,"
+        " updated_at TEXT NOT NULL)"
+    )
+    conn.exec_driver_sql(
+        "CREATE TABLE kpi_records ("
+        " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        " import_id INTEGER NOT NULL,"
+        " source_file TEXT NOT NULL,"
+        " source_table TEXT NOT NULL,"
+        " source_row INTEGER NOT NULL,"
+        " employee_id TEXT,"
+        " employee_name TEXT,"
+        " canonical_employee_key TEXT,"
+        " department TEXT,"
+        " period TEXT,"
+        " kpi_name TEXT,"
+        " target REAL,"
+        " actual REAL,"
+        " unit TEXT,"
+        " status TEXT NOT NULL,"
+        " rejection_reason TEXT,"
+        " kpi_values_json TEXT NOT NULL)"
+    )
+    conn.exec_driver_sql(
+        "CREATE TABLE cleaning_logs ("
+        " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        " import_id INTEGER NOT NULL,"
+        " source_file TEXT NOT NULL,"
+        " source_table TEXT NOT NULL,"
+        " source_row INTEGER NOT NULL,"
+        " field TEXT NOT NULL,"
+        " raw_value TEXT,"
+        " cleaned_value TEXT,"
+        " rule TEXT NOT NULL)"
+    )
+    conn.exec_driver_sql(
+        "CREATE TABLE data_quality_issues ("
+        " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        " import_id INTEGER NOT NULL,"
+        " source_file TEXT NOT NULL,"
+        " source_table TEXT NOT NULL,"
+        " source_row INTEGER NOT NULL,"
+        " severity TEXT NOT NULL,"
+        " code TEXT NOT NULL,"
+        " field TEXT,"
+        " raw_value TEXT,"
+        " message TEXT NOT NULL)"
+    )
+    conn.exec_driver_sql(
+        "CREATE TABLE mapping_reviews ("
+        " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        " import_id INTEGER NOT NULL,"
+        " source_file TEXT NOT NULL,"
+        " source_table TEXT NOT NULL,"
+        " layout_key TEXT NOT NULL,"
+        " header_row INTEGER NOT NULL,"
+        " headers_json TEXT NOT NULL,"
+        " suggested_mapping_json TEXT NOT NULL,"
+        " confidence_json TEXT NOT NULL,"
+        " sample_rows_json TEXT NOT NULL,"
+        " status TEXT NOT NULL,"
+        " reason TEXT NOT NULL)"
+    )
+
+
+MIGRATIONS: list[Callable[[Connection], None]] = [_v1_initial, _v2_imported_files, _v3_kpi_engine]
 LATEST_VERSION = len(MIGRATIONS)
 
 
