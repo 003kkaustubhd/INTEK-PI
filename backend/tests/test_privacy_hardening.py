@@ -127,19 +127,16 @@ def test_frontend_source_and_dist_have_no_remote_asset_urls() -> None:
         for domain in BANNED_REMOTE_DOMAINS:
             assert domain not in src_text.lower(), f"Banned remote domain '{domain}' found in {src_file.name}"
 
-    # Scan built JS/CSS bundles for any remote asset loads or telemetry/CDN/tile domains.
-    # Note: plotly.js-cartesian-dist-min includes an unused default config literal
-    # `topojsonURL:"https://cdn.plot.ly/"` (never fetched by cartesian charts); strip that exact literal before scanning.
+    # Scan built JS/CSS bundles strictly with zero exceptions for any remote asset loads or telemetry/CDN/tile domains.
     for asset in dist_dir.rglob("*"):
         if asset.suffix not in (".js", ".css", ".html"):
             continue
         text = asset.read_text(encoding="utf-8", errors="ignore")
-        sanitized = text.replace("dflt:`https://cdn.plot.ly/un/`", "dflt:``")
         for domain in BANNED_REMOTE_DOMAINS:
-            assert domain not in sanitized.lower(), f"Banned remote domain '{domain}' found in {asset.name}"
-        assert not re.search(r"@import\s+url\(['\"]?https?://", sanitized, re.IGNORECASE), f"Remote @import in {asset.name}"
-        assert not re.search(r"<script[^>]+src=['\"]https?://", sanitized, re.IGNORECASE), f"Remote script in {asset.name}"
-        assert not re.search(r"<link[^>]+href=['\"]https?://", sanitized, re.IGNORECASE), f"Remote link in {asset.name}"
+            assert domain not in text.lower(), f"Banned remote domain '{domain}' found in {asset.name}"
+        assert not re.search(r"@import\s+url\(['\"]?https?://", text, re.IGNORECASE), f"Remote @import in {asset.name}"
+        assert not re.search(r"<script[^>]+src=['\"]https?://", text, re.IGNORECASE), f"Remote script in {asset.name}"
+        assert not re.search(r"<link[^>]+href=['\"]https?://", text, re.IGNORECASE), f"Remote link in {asset.name}"
 
 
 # ── 2. Log Scrubbing (no employee data or secrets) ────────────────────────────────
@@ -348,7 +345,20 @@ def test_offline_mode_blocks_gmail_and_scheduled_cloud_recipe(tmp_path: Path) ->
 
 
 def test_restrict_directory_to_current_user(tmp_path: Path) -> None:
+    import getpass
+    import os
+    import stat
+    import subprocess
+    import sys
+
     target = tmp_path / "restricted_dir"
-    ok, _detail = restrict_directory_to_current_user(target)
-    assert ok is True
+    ok, detail = restrict_directory_to_current_user(target)
+    assert ok is True, detail
     assert target.is_dir()
+    if sys.platform == "win32":
+        user = os.environ.get("USERNAME") or getpass.getuser()
+        acl_out = subprocess.check_output(["icacls", str(target)], text=True)
+        assert user.lower() in acl_out.lower(), f"Expected current user '{user}' in ACL: {acl_out}"
+        assert "(I)" not in acl_out, f"Expected inherited ACLs removed: {acl_out}"
+    else:
+        assert stat.S_IMODE(target.stat().st_mode) == 0o700

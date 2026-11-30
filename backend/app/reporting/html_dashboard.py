@@ -46,7 +46,7 @@ def generate_standalone_html_dashboard(
     initial_theme: str = "light",
 ) -> Path:
     """Write a self-contained offline interactive HTML dashboard to output_path."""
-    plotly_js = _find_plotly_bundle().read_text(encoding="utf-8")
+    plotly_js = _find_plotly_bundle().read_text(encoding="utf-8").replace("https://cdn.plot.ly/un/", "")
     # Guard against literal </script> inside minified JS comments/strings.
     plotly_js_safe = plotly_js.replace("</script>", "<\\/script>")
     data_json = _safe_json_for_script(payload)

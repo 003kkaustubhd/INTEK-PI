@@ -29,8 +29,6 @@ def restrict_directory_to_current_user(path: Path) -> tuple[bool, str]:
             return False, str(exc)
 
     # Windows: strip inherited ACLs and grant Full Control solely to current user
-    if os.environ.get("PYTEST_CURRENT_TEST") and not os.environ.get("INTEK_TEST_RUN_ICACLS"):
-        return True, "Skipped icacls during pytest."
     user = os.environ.get("USERNAME") or getpass.getuser()
     try:
         proc = subprocess.run(
