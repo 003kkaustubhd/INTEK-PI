@@ -86,10 +86,38 @@ fn new_token() -> Result<String, String> {
 }
 
 /// Dev: the managed Python process from `backend/.venv` (run `uv sync` once).
-/// Prod: the PyInstaller sidecar, added in M9.
+/// Prod: the packaged PyInstaller `intek-pi-backend` sidecar placed beside the main executable.
 fn backend_command() -> Result<Command, String> {
     if !cfg!(debug_assertions) {
-        return Err("The packaged backend sidecar is not built yet (planned for M9).".into());
+        let exe_dir = std::env::current_exe()
+            .map_err(|e| format!("cannot locate executable directory: {e}"))?
+            .parent()
+            .ok_or("executable has no parent directory")?
+            .to_path_buf();
+        let backend_name = if cfg!(windows) {
+            "intek-pi-backend.exe"
+        } else {
+            "intek-pi-backend"
+        };
+        let worker_name = if cfg!(windows) {
+            "intek-pi-worker.exe"
+        } else {
+            "intek-pi-worker"
+        };
+        let sidecar = exe_dir.join(backend_name);
+        if !sidecar.is_file() {
+            return Err(format!(
+                "Packaged backend sidecar not found at {}. Reinstall INTEK-PI.",
+                sidecar.display()
+            ));
+        }
+        let mut cmd = Command::new(&sidecar);
+        cmd.current_dir(&exe_dir);
+        let worker = exe_dir.join(worker_name);
+        if worker.is_file() {
+            cmd.env("INTEK_WORKER_BIN", worker);
+        }
+        return Ok(cmd);
     }
     let backend_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("backend");
     let python = std::env::var_os("KPI_BACKEND_PYTHON").map(PathBuf::from).unwrap_or_else(|| {

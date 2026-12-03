@@ -1,16 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ShieldCheck, Trash2 } from "lucide-react";
+import { open as openDialog } from "@tauri-apps/plugin-dialog";
+import { Download, FolderOpen, RotateCcw, ShieldCheck, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/common/Button";
 import { Card, CardTitle } from "@/components/common/Card";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { ErrorState, LoadingState } from "@/components/common/States";
-import { useAppSettings } from "@/hooks/useBackend";
+import { useAppSettings, useHealth } from "@/hooks/useBackend";
 import {
   deleteAllLogs,
   deleteAllProcessed,
   deleteAllReports,
   deleteEverything,
   deleteProcessedForFile,
+  fetchDiagnosticBundle,
   fetchStorageInventory,
   updateSettings,
 } from "@/services/api";
@@ -31,9 +34,55 @@ function fmtBytes(n: number): string {
 
 export function SettingsPage() {
   const settings = useAppSettings();
+  const health = useHealth();
   const storage = useQuery({ queryKey: ["privacy-storage"], queryFn: fetchStorageInventory });
   const qc = useQueryClient();
   const { mode, setMode } = useThemeStore();
+  const [reportsDirDraft, setReportsDirDraft] = useState("");
+  const [exportingDiag, setExportingDiag] = useState(false);
+
+  async function handleExportDiagnostics() {
+    setExportingDiag(true);
+    try {
+      const bundle = await fetchDiagnosticBundle();
+      const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `intek-pi-diagnostics-v${health.data?.version ?? "0.1.0"}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast.success("Diagnostic logs exported", "Employee names, emails, paths, and tokens were stripped.");
+    } catch (e) {
+      toast.error("Could not export diagnostics", e instanceof Error ? e.message : String(e));
+    } finally {
+      setExportingDiag(false);
+    }
+  }
+
+  useEffect(() => {
+    if (settings.data) {
+      setReportsDirDraft(settings.data.reports_output_dir ?? "");
+    }
+  }, [settings.data]);
+
+  async function pickReportsFolder() {
+    try {
+      const picked = await openDialog({
+        directory: true,
+        multiple: false,
+        title: "Choose folder for generated INTEK-PI reports",
+      });
+      if (typeof picked === "string" && picked.trim()) {
+        setReportsDirDraft(picked);
+        save.mutate({ reports_output_dir: picked });
+      }
+    } catch (e) {
+      toast.error("Could not open folder picker", e instanceof Error ? e.message : String(e));
+    }
+  }
 
   const invalidateAll = () => {
     qc.invalidateQueries({ queryKey: ["privacy-storage"] });
@@ -50,6 +99,7 @@ export function SettingsPage() {
     onSuccess: (data) => {
       qc.setQueryData(["settings"], data);
       qc.invalidateQueries({ queryKey: ["overview"] });
+      qc.invalidateQueries({ queryKey: ["privacy-storage"] });
       toast.success("Settings saved");
     },
     onError: (e) => toast.error("Could not save settings", e instanceof Error ? e.message : String(e)),
@@ -217,8 +267,52 @@ export function SettingsPage() {
           <div className="space-y-4">
             <p className="text-xs text-muted-foreground">
               INTEK-PI references your original files in place and stores only derived data inside the app-data folder below.
+              Generated reports default to <span className="font-mono">Desktop\INTEK-PI Reports</span>, or any folder you choose.
               Deleting data here never modifies or deletes your original source files.
             </p>
+
+            <div className="space-y-2 rounded-md border border-border bg-muted/20 p-3 text-xs">
+              <div className="font-medium">Reports save location</div>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  aria-label="Reports output folder"
+                  value={reportsDirDraft}
+                  onChange={(e) => setReportsDirDraft(e.target.value)}
+                  placeholder="Default: Desktop\INTEK-PI Reports"
+                  className="h-8 min-w-[240px] flex-1 rounded border border-border bg-background px-2 font-mono text-xs"
+                />
+                <Button type="button" variant="outline" size="sm" onClick={() => void pickReportsFolder()}>
+                  <FolderOpen className="h-3.5 w-3.5" />
+                  Browse
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={save.isPending || reportsDirDraft.trim() === (settings.data?.reports_output_dir ?? "")}
+                  onClick={() => save.mutate({ reports_output_dir: reportsDirDraft.trim() })}
+                >
+                  Save path
+                </Button>
+                {settings.data?.reports_output_dir && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={save.isPending}
+                    onClick={() => {
+                      setReportsDirDraft("");
+                      save.mutate({ reports_output_dir: "" });
+                    }}
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Reset to Desktop
+                  </Button>
+                )}
+              </div>
+              <div className="text-[11px] text-muted-foreground">
+                Active folder: <span className="font-mono">{storage.data.reports_dir}</span>
+              </div>
+            </div>
 
             <div className="divide-y divide-border rounded-md border border-border text-xs">
               <div className="flex items-center justify-between gap-3 px-3 py-2">
@@ -362,6 +456,30 @@ export function SettingsPage() {
             </label>
           </div>
         )}
+      </Card>
+
+      <Card>
+        <CardTitle>Support &amp; Diagnostics</CardTitle>
+        <div className="space-y-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="font-medium text-foreground">
+                INTEK-PI v{health.data?.version ?? "0.1.0"}
+                {health.data?.database ? ` · Schema v${health.data.database.schema_version}` : ""}
+              </div>
+              <div className="text-muted-foreground">
+                Manual updates only (no background auto-updater). Install a newer release over the current one to upgrade while keeping your data.
+              </div>
+            </div>
+            <Button variant="outline" size="sm" disabled={exportingDiag} onClick={() => void handleExportDiagnostics()}>
+              <Download className="h-3.5 w-3.5" />
+              Export diagnostic logs
+            </Button>
+          </div>
+          <p className="text-[11px] text-muted-foreground">
+            Diagnostic bundles automatically strip employee names, email addresses, OS usernames in paths, and API tokens.
+          </p>
+        </div>
       </Card>
 
       <Card>

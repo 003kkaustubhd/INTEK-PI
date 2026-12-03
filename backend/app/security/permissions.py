@@ -29,8 +29,8 @@ def restrict_directory_to_current_user(path: Path) -> tuple[bool, str]:
             return False, str(exc)
 
     # Windows: strip inherited ACLs and grant Full Control solely to current user
-    user = os.environ.get("USERNAME") or getpass.getuser()
     try:
+        user = os.environ.get("USERNAME") or getpass.getuser()
         proc = subprocess.run(
             ["icacls", str(path), "/inheritance:r", "/grant:r", f"{user}:(OI)(CI)F"],
             capture_output=True,

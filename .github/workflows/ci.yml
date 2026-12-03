@@ -63,5 +63,8 @@ jobs:
       # Desktop shell
       - name: Root dependencies (Tauri CLI)
         run: npm ci
+      - name: Stage debug sidecar placeholders (dev uses .venv)
+        working-directory: backend
+        run: uv run python ../scripts/build-sidecar.py --stub
       - name: Build the desktop app (debug, no installer)
         run: npx tauri build --debug --no-bundle

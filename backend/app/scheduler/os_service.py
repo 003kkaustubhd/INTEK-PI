@@ -20,22 +20,35 @@ WINDOWS_RUN_VALUE = "INTEK-PI-BackgroundWorker"
 LINUX_UNIT_NAME = "intek-pi-worker.service"
 
 
-def _worker_paths(data_dir: Path) -> tuple[Path, str, str]:
+def _worker_paths(data_dir: Path) -> tuple[Path, str, str, list[str]]:
+    """Return `(cwd, executable, args_str, argv_list)` for either frozen sidecar or dev Python."""
+    worker_bin = os.environ.get("INTEK_WORKER_BIN", "").strip()
+    if worker_bin and Path(worker_bin).is_file():
+        wp = Path(worker_bin)
+        return wp.parent, str(wp), f'--data-dir "{data_dir}"', [str(wp), "--data-dir", str(data_dir)]
+    if getattr(sys, "frozen", False):
+        exe_dir = Path(sys.executable).resolve().parent
+        ext = ".exe" if sys.platform == "win32" else ""
+        candidate = exe_dir / f"intek-pi-worker{ext}"
+        if candidate.is_file():
+            return exe_dir, str(candidate), f'--data-dir "{data_dir}"', [str(candidate), "--data-dir", str(data_dir)]
     backend_dir = Path(__file__).resolve().parents[2]
     python_exe = sys.executable
     args = f'-m app.scheduler.worker --data-dir "{data_dir}"'
-    return backend_dir, python_exe, args
+    return backend_dir, python_exe, args, [python_exe, "-m", "app.scheduler.worker", "--data-dir", str(data_dir)]
 
 
 def _write_windows_vbs_launcher(data_dir: Path) -> Path:
     """Write a tiny VBScript wrapper so the worker launches silently at logon with no console flash."""
-    backend_dir, python_exe, args = _worker_paths(data_dir)
-    # Prefer pythonw.exe next to python.exe if present; VBS window style 0 hides console either way.
-    py_path = Path(python_exe)
-    pythonw = py_path.with_name("pythonw.exe")
-    exe = str(pythonw if pythonw.is_file() else py_path)
-    cmd = f'"{exe}" {args}'.replace('"', '""')
-    cwd = str(backend_dir).replace('"', '""')
+    cwd_path, exe_str, args, _ = _worker_paths(data_dir)
+    # In dev mode prefer pythonw.exe next to python.exe; VBS window style 0 hides console either way.
+    exe_path = Path(exe_str)
+    if exe_path.name.lower() == "python.exe":
+        pythonw = exe_path.with_name("pythonw.exe")
+        if pythonw.is_file():
+            exe_str = str(pythonw)
+    cmd = f'"{exe_str}" {args}'.replace('"', '""')
+    cwd = str(cwd_path).replace('"', '""')
 
     vbs_path = data_dir / "start-worker.vbs"
     data_dir.mkdir(parents=True, exist_ok=True)
@@ -52,14 +65,13 @@ def start_worker_detached(data_dir: Path) -> None:
     """Launch the standalone worker process detached from the backend (safe no-op if already locked)."""
     if os.environ.get("PYTEST_CURRENT_TEST"):
         return
-    backend_dir, python_exe, _ = _worker_paths(data_dir)
-    cmd = [python_exe, "-m", "app.scheduler.worker", "--data-dir", str(data_dir)]
+    cwd_path, _, _, cmd = _worker_paths(data_dir)
     try:
         if sys.platform == "win32":
             flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0)
             subprocess.Popen(
                 cmd,
-                cwd=str(backend_dir),
+                cwd=str(cwd_path),
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 stdin=subprocess.DEVNULL,
@@ -68,7 +80,7 @@ def start_worker_detached(data_dir: Path) -> None:
         else:
             subprocess.Popen(
                 cmd,
-                cwd=str(backend_dir),
+                cwd=str(cwd_path),
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 stdin=subprocess.DEVNULL,
@@ -113,7 +125,7 @@ def install_os_service(data_dir: Path) -> tuple[bool, str]:
             return False, f"Could not register Windows logon entry: {exc}"
 
     # Linux: systemd user service
-    backend_dir, python_exe, args = _worker_paths(data_dir)
+    backend_dir, python_exe, args, _ = _worker_paths(data_dir)
     unit_dir = Path.home() / ".config" / "systemd" / "user"
     unit_dir.mkdir(parents=True, exist_ok=True)
     unit_path = unit_dir / LINUX_UNIT_NAME

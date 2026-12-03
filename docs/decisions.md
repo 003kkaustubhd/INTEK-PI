@@ -102,3 +102,10 @@ The M2 prompt names PyMuPDF, which is AGPL-3.0. The owner already approved repla
 - Added **No-retention mode** (`no_retention_mode`, plus optional `record_file_hashes` and `record_job_history` toggles) processing files in memory and leaving only generated reports on disk.
 - Restricted `<app_data>` directory permissions to the current OS user on startup (`backend/app/security/permissions.py`: `chmod 0700` on POSIX, `icacls` user-only ACL on Windows).
 - Evaluated optional **SQLCipher** database encryption in `docs/privacy-and-offline.md` — **deferred pending owner approval** due to native C/OpenSSL build & PyInstaller packaging complexity vs. OS full-disk encryption + user-only ACLs + No-retention mode.
+
+## 2026-12-04: M9 Production Packaging notes
+- Packaged Python backend (`intek-pi-backend`) and background worker (`intek-pi-worker`) as PyInstaller one-file sidecars via `scripts/build-sidecar.py` and Tauri `externalBin` (bundling `resources/templates/plotly-cartesian.min.js`).
+- Windows installer uses per-user NSIS (`installMode: currentUser`) with `src-tauri/nsis/hooks.nsh` cleanly stopping sidecars and removing `HKCU\...\Run\INTEK-PI-BackgroundWorker` on uninstall; Linux DEB uses `src-tauri/linux/postrm.sh` to remove `intek-pi-worker.service` and declares `recommends: ["tesseract-ocr"]`.
+- Added `.github/workflows/release.yml` (Windows + Ubuntu matrix, conditional Authenticode signing via GitHub Actions secrets, SHA-256 checksums + optional GPG signing, never committing keys/certs).
+- Added supportability (`GET /api/v1/privacy/diagnostics` with PII/token/path redaction, React `ErrorBoundary`, version display), CycloneDX SBOM (`docs/sbom.json`, 560 components), `docs/threat-model.md`, user/install/upgrade guides, and legal placeholders (`docs/legal-*-placeholder.md`, flagged for legal counsel review).
+

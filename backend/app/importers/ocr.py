@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -16,10 +17,17 @@ _WINDOWS_DEFAULTS = (
 )
 
 
-def find_tesseract(ctx: ParseContext) -> str | None:
-    for candidate in (ctx.tesseract_cmd, os.environ.get("KPI_TESSERACT")):
+def find_tesseract(ctx: ParseContext | None = None) -> str | None:
+    for candidate in (ctx.tesseract_cmd if ctx else None, os.environ.get("KPI_TESSERACT")):
         if candidate and Path(candidate).is_file():
             return candidate
+    # Check bundled Tesseract placed beside the packaged executable or inside PyInstaller _MEIPASS
+    exe_name = "tesseract.exe" if sys.platform == "win32" else "tesseract"
+    for base in (Path(sys.executable).resolve().parent, Path(getattr(sys, "_MEIPASS", ""))):
+        if str(base):
+            bundled = base / "tesseract" / exe_name
+            if bundled.is_file():
+                return str(bundled)
     found = shutil.which("tesseract")
     if found:
         return found

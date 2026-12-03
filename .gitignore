@@ -47,3 +47,13 @@ frontend/dist/
 # Local bundled Google OAuth client JSON (never commit secrets)
 resources/config/google_oauth_client.json
 client_secret*.json
+
+# M9 PyInstaller sidecars & signing artifacts (never commit binaries or certs)
+src-tauri/binaries/*
+!src-tauri/binaries/.gitkeep
+backend/.pyinstaller_build/
+*.pfx
+*.p12
+*.cer
+*.spc
+*.pvk

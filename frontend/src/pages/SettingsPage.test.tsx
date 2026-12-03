@@ -16,9 +16,16 @@ const mockDeleteFile = vi.fn();
 const mockDeleteEverything = vi.fn();
 
 vi.mock("@/services/api", () => ({
+  fetchHealth: vi.fn().mockResolvedValue({
+    status: "ok",
+    version: "0.1.0",
+    uptime_seconds: 10,
+    database: { ok: true, journal_mode: "wal", schema_version: 8 },
+  }),
   fetchSettings: () => mockFetchSettings(),
   updateSettings: (patch: unknown) => mockUpdateSettings(patch),
   fetchStorageInventory: () => mockFetchStorage(),
+  fetchDiagnosticBundle: vi.fn().mockResolvedValue({ app: "INTEK-PI", version: "0.1.0", logs: { backend: [], shell: [] } }),
   deleteProcessedForFile: (id: number) => mockDeleteFile(id),
   deleteAllProcessed: vi.fn(),
   deleteAllReports: vi.fn(),

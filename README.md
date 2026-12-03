@@ -4,13 +4,13 @@ Local-first desktop app for employee KPI reporting (Windows 10/11 and Linux). Yo
 read, processed and stored on your own PC. See [`GEMINI.md`](GEMINI.md) for product rules and
 [`docs/`](docs/) for plans and decisions.
 
-**Status: Milestone 8B (offline mode & privacy hardening).** M1 foundation, M2 local ingestion, M3 KPI engine,
-M4 reporting, M5 offline interactive dashboards, M6A local watched folders, M6B Gmail connector,
-M7 unattended automation, M8A pluggable export destinations, and M8B offline-mode verification & privacy
-hardening (remote-URL bundle/config lockdown tests, user-only app-data directory permissions, storage
-inventory & per-file/bulk/delete-everything controls, in-memory no-retention mode with optional file-hash
-and job-history toggles, log-scrubbing tests, and SQLCipher evaluation in `docs/privacy-and-offline.md`).
-Production packaging (M9) comes next.
+**Status: Milestone 9 (production packaging & release readiness).** Full M1–M9 implementation:
+Tauri 2 desktop shell, local ingestion (CSV/XLSX/XLS/DOCX/PDF/SQLite/SQL/JSON/TXT + OCR), KPI engine,
+8-sheet Excel/CSV/PDF/standalone HTML reports (saved to `Desktop\INTEK-PI Reports` or user-chosen folder),
+offline Plotly dashboards, watched folders, read-only Gmail import, always-on background automation,
+pluggable export destinations (Looker Studio, Google Sheets, BigQuery, local BI files & SQLite),
+Offline mode & no-retention privacy hardening, PyInstaller sidecars (`intek-pi-backend` + `intek-pi-worker`),
+Windows/Linux installers, GitHub Actions release/signing CI, CycloneDX SBOM, threat model, and user/install guides.
 
 ## Architecture
 

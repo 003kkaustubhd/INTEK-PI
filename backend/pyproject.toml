@@ -28,6 +28,7 @@ dependencies = [
 dev = [
     "pytest",
     "httpx",  # required by FastAPI's TestClient
+    "pyinstaller>=6.10.0",
 ]
 samples = [
     "reportlab>=5.1.2",

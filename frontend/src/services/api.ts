@@ -20,6 +20,8 @@ export const SettingsSchema = z.object({
   no_retention_mode: z.boolean().default(false),
   record_file_hashes: z.boolean().default(true),
   record_job_history: z.boolean().default(true),
+  reports_output_dir: z.string().default(""),
+  onboarding_completed: z.boolean().default(true),
 });
 export type AppSettings = z.infer<typeof SettingsSchema>;
 
@@ -1018,3 +1020,4 @@ export const deleteEverything = () =>
     z.object({ status: z.string(), files_removed: z.number(), log_files_cleared: z.number() }),
     { method: "DELETE", body: { confirm: "DELETE EVERYTHING" } },
   );
+export const fetchDiagnosticBundle = () => apiFetch("/privacy/diagnostics", z.record(z.string(), z.unknown()));

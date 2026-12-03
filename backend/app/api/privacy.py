@@ -10,7 +10,8 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy import delete, func, select
 
-from app.core.app_settings import log_activity
+from app.core.app_settings import load_settings, log_activity
+from app.core.config import resolve_reports_dir
 from app.database.models import (
     ActivityLog,
     AutomationException,
@@ -79,12 +80,13 @@ def get_storage_inventory(request: Request) -> dict[str, Any]:
     db_path = settings.db_path
     db_size = db_path.stat().st_size if db_path.is_file() else 0
 
-    reports_bytes, reports_files = _dir_stats(data_dir / "reports")
-    logs_bytes, _ = _dir_stats(data_dir / "logs")
-    att_bytes, att_files = _dir_stats(data_dir / "gmail_attachments")
-    bi_bytes, _ = _dir_stats(data_dir / "bi_exports")
-
     with request.app.state.session_factory() as s:
+        app_cfg = load_settings(s)
+        reports_dir = resolve_reports_dir(data_dir, app_cfg.reports_output_dir)
+        reports_bytes, reports_files = _dir_stats(reports_dir)
+        logs_bytes, _ = _dir_stats(data_dir / "logs")
+        att_bytes, att_files = _dir_stats(data_dir / "gmail_attachments")
+        bi_bytes, _ = _dir_stats(data_dir / "bi_exports")
         counts = {
             "imported_files": s.scalar(select(func.count()).select_from(ImportedFile)) or 0,
             "kpi_records": s.scalar(select(func.count()).select_from(KpiRecord)) or 0,
@@ -110,7 +112,7 @@ def get_storage_inventory(request: Request) -> dict[str, Any]:
         "data_dir": str(data_dir),
         "db_path": str(db_path),
         "db_size_bytes": db_size,
-        "reports_dir": str(data_dir / "reports"),
+        "reports_dir": str(reports_dir),
         "reports_size_bytes": reports_bytes,
         "reports_file_count": reports_files,
         "logs_dir": str(data_dir / "logs"),
@@ -151,13 +153,22 @@ def delete_all_processed_data(request: Request) -> dict[str, int]:
 
 @router.delete("/privacy/reports")
 def delete_all_reports(request: Request) -> dict[str, int]:
-    """Delete all generated reports on disk inside `<app_data>/reports` and clear report history."""
-    data_dir = request.app.state.settings.data_dir
-    files_removed = _clear_dir_contents(data_dir / "reports")
+    """Delete all generated reports on disk inside the reports folder and clear report history."""
+    settings = request.app.state.settings
     with request.app.state.session_factory.begin() as s:
+        app_cfg = load_settings(s)
+        active_reports_dir = resolve_reports_dir(settings.data_dir, app_cfg.reports_output_dir)
+        files_removed = _clear_dir_contents(active_reports_dir)
+        legacy_dir = settings.data_dir / "reports"
+        if legacy_dir.resolve() != active_reports_dir.resolve():
+            files_removed += _clear_dir_contents(legacy_dir)
         rows_removed = s.execute(delete(ReportHistory)).rowcount or 0
         log_activity(s, "privacy", "Deleted all generated reports")
-    return {"files_removed": files_removed, "history_rows_removed": int(rows_removed)}
+    return {
+        "files_removed": files_removed,
+        "report_history_deleted": int(rows_removed),
+        "history_rows_removed": int(rows_removed),
+    }
 
 
 @router.delete("/privacy/logs")
@@ -188,6 +199,8 @@ def delete_everything(body: DeleteEverythingRequest, request: Request) -> dict[s
 
     data_dir = request.app.state.settings.data_dir
     with request.app.state.session_factory.begin() as s:
+        app_cfg = load_settings(s)
+        active_reports_dir = resolve_reports_dir(data_dir, app_cfg.reports_output_dir)
         for model in (
             KpiRecord,
             CleaningLogEntry,
@@ -212,10 +225,12 @@ def delete_everything(body: DeleteEverythingRequest, request: Request) -> dict[s
         ):
             s.execute(delete(model))
 
-    # Clear all derived directories inside app-data (never touches user's original folders!)
+    # Clear all derived directories inside app-data & the reports folder (never touches user's original folders!)
     files_removed = 0
     for sub in ("reports", "gmail_attachments", "bi_exports", "storage", "tmp"):
         files_removed += _clear_dir_contents(data_dir / sub)
+    if active_reports_dir.resolve() != (data_dir / "reports").resolve():
+        files_removed += _clear_dir_contents(active_reports_dir)
     log_files_cleared = 0
     logs_dir = data_dir / "logs"
     if logs_dir.is_dir():
@@ -241,4 +256,84 @@ def delete_everything(body: DeleteEverythingRequest, request: Request) -> dict[s
         "status": "deleted",
         "files_removed": files_removed,
         "log_files_cleared": log_files_cleared,
+    }
+
+
+def _scrub_diagnostic_text(text: str, *, extra_redact: list[str] | None = None) -> str:
+    """Strip secrets, bearer tokens, emails, OS usernames in paths, and any known employee names."""
+    import re
+
+    out = text
+    out = re.sub(r"Bearer\s+[A-Za-z0-9._\-]+", "Bearer [REDACTED]", out, flags=re.IGNORECASE)
+    out = re.sub(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}", "[REDACTED_EMAIL]", out)
+    out = re.sub(r"([A-Za-z]:\\Users\\)[^\\\s\"']+", r"\1<USER>", out)
+    out = re.sub(r"(/home/)[^/\s\"']+", r"\1<USER>", out)
+    out = re.sub(r"(/Users/)[^/\s\"']+", r"\1<USER>", out)
+    for token in extra_redact or []:
+        t = token.strip()
+        if len(t) >= 3:
+            out = out.replace(t, "[REDACTED]")
+    return out
+
+
+@router.get("/privacy/diagnostics")
+def export_diagnostic_bundle(request: Request) -> dict[str, Any]:
+    """Return a supportability diagnostic JSON bundle with all employee data and secrets stripped."""
+    import platform
+    import sys
+
+    from app import __version__
+    from app.database.migrations import LATEST_VERSION
+    from app.importers.common import ParseContext
+    from app.importers.ocr import find_tesseract
+    from app.scheduler.os_service import is_os_service_installed
+
+    settings = request.app.state.settings
+    data_dir = settings.data_dir
+    logs_dir = data_dir / "logs"
+
+    with request.app.state.session_factory() as s:
+        app_cfg = load_settings(s)
+        emp_names = [
+            str(n)
+            for n in s.scalars(select(KpiRecord.employee_name).distinct().limit(5000)).all()
+            if n and str(n).strip()
+        ]
+
+    extra_redact = [settings.api_token, *emp_names]
+
+    def _tail_log(filename: str, max_lines: int = 400) -> list[str]:
+        p = logs_dir / filename
+        if not p.is_file():
+            return []
+        try:
+            lines = p.read_text(encoding="utf-8", errors="ignore").splitlines()[-max_lines:]
+            return [_scrub_diagnostic_text(ln, extra_redact=extra_redact) for ln in lines]
+        except OSError:
+            return []
+
+    disk_free_mb = 0
+    try:
+        disk_free_mb = int(shutil.disk_usage(data_dir).free // (1024 * 1024))
+    except OSError:
+        pass
+
+    return {
+        "app": "INTEK-PI",
+        "version": __version__,
+        "platform": platform.platform(),
+        "machine": platform.machine(),
+        "python_version": platform.python_version(),
+        "frozen_sidecar": bool(getattr(sys, "frozen", False)),
+        "schema_version": LATEST_VERSION,
+        "offline_mode": app_cfg.offline_mode,
+        "no_retention_mode": app_cfg.no_retention_mode,
+        "permissions_hardened": bool(getattr(request.app.state, "permissions_hardened", False)),
+        "tesseract_available": bool(find_tesseract()),
+        "worker_service_installed": is_os_service_installed(),
+        "disk_free_mb": disk_free_mb,
+        "logs": {
+            "backend": _tail_log("backend.log"),
+            "shell": _tail_log("shell.log"),
+        },
     }
