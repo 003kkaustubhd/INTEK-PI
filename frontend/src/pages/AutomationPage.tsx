@@ -22,6 +22,7 @@ import {
   fetchAutomationExceptions,
   fetchAutomationRecipes,
   fetchAutomationRuns,
+  fetchExportProfiles,
   fetchNotifications,
   fetchWorkerHealth,
   installWorkerService,
@@ -54,6 +55,7 @@ export function AutomationPage() {
   const excQ = useQuery({ queryKey: ["automation-exceptions"], queryFn: () => fetchAutomationExceptions("open"), enabled: ready, retry: false });
   const notifQ = useQuery({ queryKey: ["automation-notifications"], queryFn: fetchNotifications, enabled: ready, retry: false });
   const workerQ = useQuery({ queryKey: ["automation-worker"], queryFn: fetchWorkerHealth, enabled: ready, retry: false });
+  const exportProfilesQ = useQuery({ queryKey: ["export-profiles"], queryFn: fetchExportProfiles, enabled: ready, retry: false });
 
   const invalidate = () => {
     void qc.invalidateQueries({ queryKey: ["automation-recipes"] });
@@ -61,6 +63,7 @@ export function AutomationPage() {
     void qc.invalidateQueries({ queryKey: ["automation-exceptions"] });
     void qc.invalidateQueries({ queryKey: ["automation-notifications"] });
     void qc.invalidateQueries({ queryKey: ["automation-worker"] });
+    void qc.invalidateQueries({ queryKey: ["export-profiles"] });
     void qc.invalidateQueries({ queryKey: ["overview"] });
   };
 
@@ -70,6 +73,19 @@ export function AutomationPage() {
       invalidate();
       toast.info(r.enabled ? `Enabled ${r.name}` : `Disabled ${r.name}`);
     },
+  });
+
+  const updateRecipeExports = useMutation({
+    mutationFn: ({ id, exportsCfg, profileIds }: { id: number; exportsCfg: Record<string, unknown>; profileIds: number[] }) =>
+      updateAutomationRecipe(id, { exports: { ...exportsCfg, profile_ids: profileIds } }),
+    onSuccess: () => {
+      invalidate();
+      toast.success(
+        "Linked export profiles updated",
+        "Cloud exports (e.g. Looker Studio) will pause in Integrations → Awaiting approval for your 1-click permission.",
+      );
+    },
+    onError: (e) => toast.error("Could not update export profiles", e instanceof Error ? e.message : String(e)),
   });
 
   const removeRecipe = useMutation({
@@ -131,6 +147,7 @@ export function AutomationPage() {
   const notifications = notifQ.data ?? [];
   const unreadNotifs = notifications.filter((n) => !n.read).length;
   const worker = workerQ.data;
+  const exportProfiles = exportProfilesQ.data ?? [];
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
@@ -244,6 +261,57 @@ export function AutomationPage() {
                       {String(r.triggers.timezone ?? "UTC")})
                       {r.last_run_at ? ` · Last run: ${r.last_run_at}` : " · Never run"}
                     </p>
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+                      <span className="font-medium text-muted-foreground">Auto-export:</span>
+                      {exportProfiles.length === 0 ? (
+                        <Link to="/integrations" className="text-primary hover:underline">
+                          Create a Looker Studio / export profile in Integrations →
+                        </Link>
+                      ) : (
+                        <>
+                          {exportProfiles.map((prof) => {
+                            const linkedIds: number[] = Array.isArray(r.exports.profile_ids)
+                              ? r.exports.profile_ids.map((x) => Number(x))
+                              : [];
+                            const checked = linkedIds.includes(prof.id);
+                            return (
+                              <label
+                                key={prof.id}
+                                className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2 py-0.5 text-[11px] transition-colors ${
+                                  checked
+                                    ? "border-primary bg-primary/10 text-foreground"
+                                    : "border-border bg-background text-muted-foreground hover:bg-muted/40"
+                                }`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  className="h-3 w-3 accent-[var(--primary)]"
+                                  checked={checked}
+                                  disabled={updateRecipeExports.isPending}
+                                  onChange={(e) => {
+                                    const next = e.target.checked
+                                      ? [...linkedIds, prof.id]
+                                      : linkedIds.filter((id) => id !== prof.id);
+                                    updateRecipeExports.mutate({
+                                      id: r.id,
+                                      exportsCfg: r.exports,
+                                      profileIds: next,
+                                    });
+                                  }}
+                                />
+                                <span>{prof.name}</span>
+                                <span className="opacity-70">({prof.destination_id})</span>
+                              </label>
+                            );
+                          })}
+                          {Array.isArray(r.exports.profile_ids) && r.exports.profile_ids.length > 0 && (
+                            <Link to="/integrations" className="ml-1 text-[11px] text-primary hover:underline">
+                              Approve pending runs in Integrations →
+                            </Link>
+                          )}
+                        </>
+                      )}
+                    </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Button

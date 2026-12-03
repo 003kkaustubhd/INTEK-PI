@@ -142,7 +142,11 @@ class GoogleExportCredentialStore:
                 creds.refresh(GoogleAuthRequest())
                 self.save_token_bundle(creds, account_email=bundle.get("account_email"))
             except RefreshError as exc:
-                raise ExportAuthError("needs_reauth", "Google export authorization expired or was revoked.") from exc
+                self.clear_tokens()
+                raise ExportAuthError(
+                    "needs_reauth",
+                    "Google export authorization expired or was revoked. Open Integrations and click 'Sign in with Google' to reconnect.",
+                ) from exc
         return creds
 
 

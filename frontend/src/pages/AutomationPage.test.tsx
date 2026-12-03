@@ -39,6 +39,7 @@ describe("AutomationPage & Guided Recipe Wizard (M7)", () => {
       vi.fn(async (url: string, init?: RequestInit) => {
         if (url.endsWith("/api/v1/automation/recipes")) return new Response(JSON.stringify(recipes), { status: 200 });
         if (url.endsWith("/api/v1/automation/runs")) return new Response(JSON.stringify(runs), { status: 200 });
+        if (url.endsWith("/api/v1/exports/profiles")) return new Response(JSON.stringify([]), { status: 200 });
         if (url.includes("/api/v1/automation/exceptions")) {
           return new Response(
             JSON.stringify([

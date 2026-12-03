@@ -33,6 +33,8 @@ export function IntegrationsPage() {
   const [pName, setPName] = useState("");
   const [pDest, setPDest] = useState("looker_studio");
   const [pTarget, setPTarget] = useState("");
+  const [pBqProject, setPBqProject] = useState("");
+  const [pBqDataset, setPBqDataset] = useState("");
   const [pAnon, setPAnon] = useState<"none" | "pseudonymize" | "anonymize">("none");
 
   const destsQ = useQuery({ queryKey: ["export-destinations"], queryFn: fetchExportDestinations, enabled: ready, retry: false });
@@ -125,13 +127,19 @@ export function IntegrationsPage() {
   function onAddProfile(e: FormEvent) {
     e.preventDefault();
     if (!pName.trim()) return;
+    const bqProject = pBqProject.trim();
+    const bqDataset = pBqDataset.trim();
+    if (pDest === "bigquery" && (!bqProject || !bqDataset)) {
+      toast.error("Missing BigQuery target", "Enter both your Google Cloud Project ID and Dataset ID.");
+      return;
+    }
     const config: Record<string, unknown> =
       pDest === "local_files"
         ? { folder_path: pTarget.trim() }
         : pDest === "local_sqlite"
           ? { db_path: pTarget.trim() }
           : pDest === "bigquery"
-            ? { project_id: pTarget.split(".")[0]?.trim() ?? "", dataset_id: pTarget.split(".")[1]?.trim() ?? "" }
+            ? { project_id: bqProject, dataset_id: bqDataset }
             : { spreadsheet_title: pTarget.trim() || pName.trim(), backend: "sheets" };
     addProfile.mutate({
       name: pName.trim(),
@@ -329,13 +337,34 @@ export function IntegrationsPage() {
               </option>
             ))}
           </select>
-          <input
-            aria-label="Destination target"
-            value={pTarget}
-            onChange={(e) => setPTarget(e.target.value)}
-            placeholder={pDest === "bigquery" ? "project.dataset" : pDest.startsWith("local") ? "Optional local path" : "Sheet title"}
-            className="h-8 rounded border border-border bg-background px-2"
-          />
+          {pDest === "bigquery" ? (
+            <div className="flex gap-1.5">
+              <input
+                aria-label="BigQuery Project ID"
+                value={pBqProject}
+                onChange={(e) => setPBqProject(e.target.value)}
+                placeholder="GCP Project ID (e.g. my-gcp-project)"
+                required
+                className="h-8 w-1/2 rounded border border-border bg-background px-2"
+              />
+              <input
+                aria-label="BigQuery Dataset ID"
+                value={pBqDataset}
+                onChange={(e) => setPBqDataset(e.target.value)}
+                placeholder="Dataset ID (e.g. intek_pi_kpi)"
+                required
+                className="h-8 w-1/2 rounded border border-border bg-background px-2"
+              />
+            </div>
+          ) : (
+            <input
+              aria-label="Destination target"
+              value={pTarget}
+              onChange={(e) => setPTarget(e.target.value)}
+              placeholder={pDest.startsWith("local") ? "Optional local path" : "Sheet title"}
+              className="h-8 rounded border border-border bg-background px-2"
+            />
+          )}
           <select
             aria-label="Profile anonymization"
             value={pAnon}
@@ -346,7 +375,11 @@ export function IntegrationsPage() {
             <option value="pseudonymize">Pseudonymize</option>
             <option value="anonymize">Anonymize (strip)</option>
           </select>
-          <Button type="submit" size="sm" disabled={!pName.trim() || addProfile.isPending}>
+          <Button
+            type="submit"
+            size="sm"
+            disabled={!pName.trim() || (pDest === "bigquery" && (!pBqProject.trim() || !pBqDataset.trim())) || addProfile.isPending}
+          >
             <Plus className="h-3.5 w-3.5" />
             Save profile
           </Button>
