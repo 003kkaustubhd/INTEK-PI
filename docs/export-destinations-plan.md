@@ -138,3 +138,25 @@ Gmail data interplay: because `gmail.readonly` data is subject to Google's *Limi
 - Qlik developer portal: https://qlik.dev/ · Zoho Analytics API: https://www.zoho.com/analytics/api/
 - Apache Superset license: GitHub API (`apache/superset`: Apache-2.0)
 
+## 8. Planned: Master Looker Studio Template ("One-Click HTML Report" Style, Enhanced for Audience Clarity)
+
+> **Status:** Planned (do not execute yet). Will be authored and wired via `INTEK_LOOKER_TEMPLATE_ID` when ready.
+
+### Goal
+Deliver a **one-click Looker Studio experience** modeled on INTEK-PI's standalone interactive HTML report, redesigned to be **more coherent with the underlying KPI data and immediately clear to non-technical audiences** (executives, HR leaders, department managers).
+
+### Design Principles
+1. **Narrative flow (top-to-bottom story):**
+   - **Page 1 — Executive Summary:** High-level KPI scorecards (Overall Achievement %, Total Actual vs. Target, Variance %, Active Employees, Departments Tracked) with clear green/amber/red status indicators and plain-English callout subtitles.
+   - **Page 2 — Department & KPI Breakdown:** Department comparison (Target vs. Actual + Achievement %), Department × KPI heatmap with intuitive color scale, and top/bottom performers clearly highlighted.
+   - **Page 3 — Trends & Distribution:** Monthly/Quarterly achievement trend lines with a 100% target reference line, plus performance distribution histogram so managers immediately see spread and outliers.
+   - **Page 4 — Drill-Down & Data Transparency:** Searchable/filterable employee & KPI table (respecting pseudonymization/anonymization settings from the export profile) plus a compact data-freshness / data-quality summary banner.
+2. **Audience-first clarity:**
+   - Plain-English chart titles and 1-line helper subtitles (e.g., *"Bars above the 100% dashed line exceeded target"*).
+   - Consistent units, number formatting (`%`, decimals, currency/counts), and a single unified color palette across all pages.
+   - Global filter bar pinned at the top (**Period**, **Department**, **KPI Name**) that coherently filters every chart on the page.
+3. **One-click zero-friction binding:**
+   - Hosted under an owner-controlled Google account (view/copy enabled) with stable named data source aliases matching INTEK-PI's exported worksheet schema (`dashboard_data`, `department_summary`, `monthly_trends`, `employee_summary`).
+   - Bound automatically via `INTEK_LOOKER_TEMPLATE_ID` in the Looker Studio Linking API URL so clicking **Open in Looker Studio** after approval opens a fully styled, live-connected report in one click.
+
+
