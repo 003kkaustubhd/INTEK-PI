@@ -117,11 +117,13 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path release-artifacts | Out-Null
-          Get-ChildItem src-tauri\target\release\bundle -Recurse -Include *.exe,*.msi | Copy-Item -Destination release-artifacts\
-          Get-ChildItem release-artifacts\* | ForEach-Object {
-            $h = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
-            "$h  $($_.Name)"
-          } | Out-File -Encoding ascii release-artifacts\SHA256SUMS-windows.txt
+          Get-ChildItem src-tauri\target\release\bundle -Recurse -File -Include *.exe,*.msi | Copy-Item -Destination release-artifacts\ -Force
+          $files = Get-ChildItem -Path release-artifacts -File
+          $lines = foreach ($f in $files) {
+            $h = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower()
+            "$h  $($f.Name)"
+          }
+          $lines | Out-File -Encoding ascii release-artifacts\SHA256SUMS-windows.txt
 
       - name: Stage release artifacts & checksums (Linux)
         if: runner.os == 'Linux'
