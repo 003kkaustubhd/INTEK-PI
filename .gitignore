@@ -33,8 +33,9 @@ resources/private/
 .DS_Store
 Thumbs.db
 
-# Agent scratch
+# Agent scratch & local project rules
 scratch/
+GEMINI.md
 
 # Local run artifacts
 .tauri-dev.log
