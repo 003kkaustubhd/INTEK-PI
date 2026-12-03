@@ -15,7 +15,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.analytics.dashboard import build_dashboard_data, records_from_orm
-from app.core.app_settings import log_activity, now_iso
+from app.core.app_settings import load_settings, log_activity, now_iso
+from app.core.config import resolve_reports_dir
 from app.database.models import DataQualityIssueRow, KpiRecord, ReportHistory, ReportTemplate
 from app.importers.service import sha256_file
 from app.reporting.csv_export import generate_csv_bundle
@@ -191,10 +192,10 @@ def delete_template(template_id: int, request: Request) -> None:
 
 @router.post("/reports/generate", response_model=ReportHistoryOut)
 def generate_report(body: GenerateReportRequest, request: Request) -> ReportHistoryOut:
-    reports_dir = request.app.state.settings.data_dir / "reports"
-    reports_dir.mkdir(parents=True, exist_ok=True)
-
     with request.app.state.session_factory.begin() as session:
+        app_cfg = load_settings(session)
+        reports_dir = resolve_reports_dir(request.app.state.settings.data_dir, app_cfg.reports_output_dir)
+        reports_dir.mkdir(parents=True, exist_ok=True)
         tpl = session.get(ReportTemplate, body.template_id) if body.template_id else ensure_default_template(session)
         if tpl is None:
             raise HTTPException(404, "Report template not found.")
@@ -259,16 +260,21 @@ def list_history(request: Request) -> list[ReportHistoryOut]:
 
 @router.delete("/reports/history/{report_id}", status_code=204)
 def delete_history(report_id: int, request: Request) -> None:
-    reports_root = (request.app.state.settings.data_dir / "reports").resolve()
     with request.app.state.session_factory.begin() as session:
+        app_cfg = load_settings(session)
+        allowed_roots = [
+            resolve_reports_dir(request.app.state.settings.data_dir, app_cfg.reports_output_dir).resolve(),
+            request.app.state.settings.reports_dir.resolve(),
+            (request.app.state.settings.data_dir / "reports").resolve(),
+        ]
         row = session.get(ReportHistory, report_id)
         if row is None:
             raise HTTPException(404, "Report history record not found.")
         target = Path(row.output_path)
-        # Only delete generated files that live inside our app-data reports directory.
+        # Only delete generated files that live inside our reports directories.
         try:
             resolved = target.resolve()
-            if reports_root in resolved.parents:
+            if any(root in resolved.parents for root in allowed_roots):
                 if resolved.is_dir():
                     shutil.rmtree(resolved, ignore_errors=True)
                 elif resolved.is_file():

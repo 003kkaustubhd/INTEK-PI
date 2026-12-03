@@ -1,10 +1,39 @@
 use crate::backend::{BackendState, BackendStatus};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
-use tauri::State;
+use tauri::{AppHandle, Manager, State};
 
 /// App-data directory, remembered so a restart reuses the same folder.
 pub struct DataDir(pub PathBuf);
+
+/// Return canonicalized directories allowed for report viewing/opening:
+/// user-chosen folder (`<data_dir>/reports_dir.txt`), `<Desktop>/INTEK-PI Reports`,
+/// and legacy `<app_data>/reports`.
+fn allowed_report_roots(app: &AppHandle, data_dir: &Path) -> Vec<PathBuf> {
+    let mut roots = Vec::new();
+    if let Ok(raw) = std::fs::read_to_string(data_dir.join("reports_dir.txt")) {
+        let trimmed = raw.trim();
+        if !trimmed.is_empty() {
+            if let Ok(canon) = PathBuf::from(trimmed).canonicalize() {
+                roots.push(canon);
+            }
+        }
+    }
+    if let Ok(desktop) = app.path().desktop_dir() {
+        let desktop_reports = desktop.join("INTEK-PI Reports");
+        if let Ok(canon) = desktop_reports.canonicalize() {
+            if !roots.contains(&canon) {
+                roots.push(canon);
+            }
+        }
+    }
+    if let Ok(canon) = data_dir.join("reports").canonicalize() {
+        if !roots.contains(&canon) {
+            roots.push(canon);
+        }
+    }
+    roots
+}
 
 /// The webview polls this until the backend reports `ready`.
 #[tauri::command]
@@ -20,12 +49,15 @@ pub fn restart_backend(state: State<'_, BackendState>, dir: State<'_, DataDir>) 
 }
 
 /// Open a generated report's folder in the OS file manager.
-/// Restricted strictly to paths inside the app's own `reports/` directory.
+/// Restricted strictly to paths inside `<Desktop>/INTEK-PI Reports` or `<app_data>/reports`.
 #[tauri::command]
-pub fn open_report_folder(path: String, dir: State<'_, DataDir>) -> Result<(), String> {
-    let reports_root = dir.0.join("reports").canonicalize().map_err(|_| "Reports directory does not exist yet.".to_string())?;
+pub fn open_report_folder(app: AppHandle, path: String, dir: State<'_, DataDir>) -> Result<(), String> {
+    let allowed = allowed_report_roots(&app, &dir.0);
+    if allowed.is_empty() {
+        return Err("Reports directory does not exist yet.".to_string());
+    }
     let target = PathBuf::from(&path).canonicalize().map_err(|_| "Report path not found on disk.".to_string())?;
-    if !target.starts_with(&reports_root) {
+    if !allowed.iter().any(|root| target.starts_with(root)) {
         return Err("Refused: path is outside the app's reports directory.".to_string());
     }
     #[cfg(target_os = "windows")]
@@ -79,12 +111,15 @@ pub fn open_external_url(url: String) -> Result<(), String> {
 }
 
 /// Open a generated report file (.html, .pdf, .xlsx, .csv) in the user's default browser/viewer.
-/// Strictly restricted to files inside the app's own `reports/` directory.
+/// Strictly restricted to files inside `<Desktop>/INTEK-PI Reports` or `<app_data>/reports`.
 #[tauri::command]
-pub fn open_report_file(path: String, dir: State<'_, DataDir>) -> Result<(), String> {
-    let reports_root = dir.0.join("reports").canonicalize().map_err(|_| "Reports directory does not exist yet.".to_string())?;
+pub fn open_report_file(app: AppHandle, path: String, dir: State<'_, DataDir>) -> Result<(), String> {
+    let allowed = allowed_report_roots(&app, &dir.0);
+    if allowed.is_empty() {
+        return Err("Reports directory does not exist yet.".to_string());
+    }
     let target = PathBuf::from(&path).canonicalize().map_err(|_| "Report file not found on disk.".to_string())?;
-    if !target.starts_with(&reports_root) || !target.is_file() {
+    if !allowed.iter().any(|root| target.starts_with(root)) || !target.is_file() {
         return Err("Refused: path is outside the app's reports directory.".to_string());
     }
     let ext = target.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();

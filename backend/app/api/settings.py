@@ -16,4 +16,12 @@ def get_settings(request: Request) -> AppSettings:
 @router.put("/settings", response_model=AppSettings)
 def put_settings(update: AppSettingsUpdate, request: Request) -> AppSettings:
     with request.app.state.session_factory.begin() as session:
-        return save_settings(session, update)
+        saved = save_settings(session, update)
+    if update.reports_output_dir is not None:
+        marker = request.app.state.settings.data_dir / "reports_dir.txt"
+        custom = saved.reports_output_dir.strip()
+        if custom:
+            marker.write_text(custom, encoding="utf-8")
+        else:
+            marker.unlink(missing_ok=True)
+    return saved

@@ -27,6 +27,10 @@ class AppSettings(BaseModel):
     no_retention_mode: bool = False
     record_file_hashes: bool = True
     record_job_history: bool = True
+    # Custom folder path for generated reports (empty = default Desktop/INTEK-PI Reports).
+    reports_output_dir: str = ""
+    # First-run welcome setup completion flag.
+    onboarding_completed: bool = False
 
 
 class AppSettingsUpdate(BaseModel):
@@ -40,6 +44,8 @@ class AppSettingsUpdate(BaseModel):
     no_retention_mode: bool | None = None
     record_file_hashes: bool | None = None
     record_job_history: bool | None = None
+    reports_output_dir: str | None = None
+    onboarding_completed: bool | None = None
 
 
 def now_iso() -> str:

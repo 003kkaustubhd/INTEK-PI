@@ -109,10 +109,13 @@ def export_dashboard_csv(
 
 @router.post("/dashboards/export-html", response_model=ReportHistoryOut)
 def export_dashboard_html(body: HtmlExportRequest, request: Request) -> ReportHistoryOut:
-    reports_dir = request.app.state.settings.data_dir / "reports"
-    reports_dir.mkdir(parents=True, exist_ok=True)
+    from app.core.app_settings import load_settings
+    from app.core.config import resolve_reports_dir
 
     with request.app.state.session_factory.begin() as session:
+        app_cfg = load_settings(session)
+        reports_dir = resolve_reports_dir(request.app.state.settings.data_dir, app_cfg.reports_output_dir)
+        reports_dir.mkdir(parents=True, exist_ok=True)
         rows = session.scalars(select(KpiRecord).order_by(KpiRecord.id)).all()
         if not rows:
             raise HTTPException(409, "No processed KPI records exist yet. Run Data Processing first.")

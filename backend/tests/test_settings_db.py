@@ -21,6 +21,8 @@ def test_settings_defaults(client):
         "no_retention_mode": False,
         "record_file_hashes": True,
         "record_job_history": True,
+        "reports_output_dir": "",
+        "onboarding_completed": False,
     }
 
 

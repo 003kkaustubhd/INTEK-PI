@@ -362,3 +362,42 @@ def test_restrict_directory_to_current_user(tmp_path: Path) -> None:
         assert "(I)" not in acl_out, f"Expected inherited ACLs removed: {acl_out}"
     else:
         assert stat.S_IMODE(target.stat().st_mode) == 0o700
+
+
+def test_reports_dir_defaults_to_desktop_intek_pi_reports(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.core.config import REPORTS_FOLDER_NAME, resolve_reports_dir
+
+    fake_home = tmp_path / "home"
+    fake_desktop = fake_home / "Desktop"
+    fake_desktop.mkdir(parents=True)
+    monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)
+    monkeypatch.delenv("INTEK_REPORTS_DIR", raising=False)
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: fake_home))
+
+    resolved = resolve_reports_dir(tmp_path / "app_data")
+    assert resolved == fake_desktop / REPORTS_FOLDER_NAME
+    assert resolved.name == "INTEK-PI Reports"
+
+    # Custom user-chosen directory overrides default Desktop folder
+    custom = tmp_path / "My Custom Reports"
+    assert resolve_reports_dir(tmp_path / "app_data", str(custom)) == custom
+
+    # End-to-end report generation writes into the user's chosen folder & marker file
+    app, _settings = _make_app(tmp_path)
+    with TestClient(app, base_url="http://127.0.0.1") as client:
+        _wire_hermetic_stores(client)
+        r = client.put(
+            "/api/v1/settings",
+            headers=HEADERS,
+            json={"reports_output_dir": str(custom), "auto_accept_mappings": True},
+        )
+        assert r.status_code == 200
+        assert r.json()["reports_output_dir"] == str(custom)
+        assert (_settings.data_dir / "reports_dir.txt").read_text(encoding="utf-8") == str(custom)
+        client.post("/api/v1/imports", headers=HEADERS, json={"path": str(SAMPLE_DIR / "kpi_q1_emp_id.csv")})
+        client.post("/api/v1/processing/run", headers=HEADERS)
+        rep = client.post("/api/v1/reports/generate", headers=HEADERS, json={"format": "xlsx"})
+        assert rep.status_code == 200
+        out_path = Path(rep.json()["output_path"])
+        assert out_path.is_file()
+        assert custom.resolve() in out_path.resolve().parents

@@ -783,10 +783,12 @@ def run_recipe(
             if stage_hook:
                 stage_hook("report")
 
+            from app.core.config import resolve_reports_dir
+
             formats = [f.lower() for f in (outputs_cfg.get("formats") or ["xlsx", "html"])]
             date_tag = datetime.now(UTC).strftime("%Y-%m-%d")
             folder_sub = str(outputs_cfg.get("folder_pattern") or "{date}").replace("{date}", date_tag).strip("/\\")
-            out_dir = data_dir / "reports" / (folder_sub or date_tag)
+            out_dir = resolve_reports_dir(data_dir, app_settings.reports_output_dir) / (folder_sub or date_tag)
             out_dir.mkdir(parents=True, exist_ok=True)
 
             with session_factory.begin() as s:

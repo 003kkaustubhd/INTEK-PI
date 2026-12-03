@@ -19,6 +19,33 @@ class ConfigError(RuntimeError):
     """Raised when required configuration is missing."""
 
 
+REPORTS_FOLDER_NAME = "INTEK-PI Reports"
+
+
+def resolve_reports_dir(data_dir: Path, custom_dir: str | None = None) -> Path:
+    """Return the active directory for generated reports.
+
+    Priority:
+    1. User-chosen `custom_dir` (from Settings → reports_output_dir).
+    2. `INTEK_REPORTS_DIR` environment override.
+    3. `<data_dir>/reports` during isolated pytest runs.
+    4. `<Desktop>/INTEK-PI Reports` so users can find reports immediately.
+    5. `<data_dir>/reports` fallback if no Desktop folder exists.
+    """
+    if custom_dir and custom_dir.strip():
+        return Path(custom_dir.strip()).expanduser()
+    override = os.environ.get("INTEK_REPORTS_DIR", "").strip()
+    if override:
+        return Path(override)
+    if os.environ.get("PYTEST_CURRENT_TEST"):
+        return data_dir / "reports"
+    home = Path.home()
+    for candidate in (home / "Desktop", home / "OneDrive" / "Desktop"):
+        if candidate.is_dir():
+            return candidate / REPORTS_FOLDER_NAME
+    return data_dir / "reports"
+
+
 @dataclass(frozen=True)
 class Settings:
     api_token: str = field(repr=False)
@@ -32,6 +59,10 @@ class Settings:
     @property
     def log_dir(self) -> Path:
         return self.data_dir / "logs"
+
+    @property
+    def reports_dir(self) -> Path:
+        return resolve_reports_dir(self.data_dir)
 
     @classmethod
     def from_env(cls) -> "Settings":

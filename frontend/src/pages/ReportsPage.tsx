@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, FileCode2, FileSpreadsheet, FileText, FolderOpen, Plus, Table, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/common/Button";
 import { Card, CardTitle } from "@/components/common/Card";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
@@ -11,6 +12,7 @@ import {
   deleteReportHistory,
   fetchReportHistory,
   fetchReportTemplates,
+  fetchStorageInventory,
   generateReport,
   saveReportTemplate,
   type ReportHistory,
@@ -41,6 +43,7 @@ export function ReportsPage() {
 
   const templates = useQuery({ queryKey: ["report-templates"], queryFn: fetchReportTemplates, enabled: ready, retry: false });
   const history = useQuery({ queryKey: ["report-history"], queryFn: fetchReportHistory, enabled: ready, retry: false });
+  const storage = useQuery({ queryKey: ["privacy-storage"], queryFn: fetchStorageInventory, enabled: ready, retry: false });
 
   const [templateId, setTemplateId] = useState<number | undefined>(undefined);
   const [utf8Bom, setUtf8Bom] = useState(true);
@@ -151,6 +154,17 @@ export function ReportsPage() {
           </Button>
           <ExportToDropdown />
         </div>
+        {storage.data?.reports_dir && (
+          <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+            <FolderOpen className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            <span>Saving reports to:</span>
+            <span className="truncate font-mono text-foreground">{storage.data.reports_dir}</span>
+            <span>·</span>
+            <Link to="/settings" className="text-primary hover:underline">
+              Change
+            </Link>
+          </div>
+        )}
       </Card>
 
       <Card>
