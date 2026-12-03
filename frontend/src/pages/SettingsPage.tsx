@@ -484,16 +484,25 @@ export function SettingsPage() {
 
       <Card>
         <CardTitle>Interface preferences</CardTitle>
-        <ConfirmDialog
-          trigger={<Button variant="outline">Reset interface preferences</Button>}
-          title="Reset interface preferences?"
-          description="This resets the theme to follow your system. Your data and app settings are not affected."
-          confirmLabel="Reset"
-          onConfirm={() => {
-            setMode("system");
-            toast.success("Interface preferences reset");
-          }}
-        />
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            onClick={() => save.mutate({ onboarding_completed: false })}
+            disabled={save.isPending}
+          >
+            Run welcome setup again
+          </Button>
+          <ConfirmDialog
+            trigger={<Button variant="outline">Reset interface preferences</Button>}
+            title="Reset interface preferences?"
+            description="This resets the theme to follow your system. Your data and app settings are not affected."
+            confirmLabel="Reset"
+            onConfirm={() => {
+              setMode("system");
+              toast.success("Interface preferences reset");
+            }}
+          />
+        </div>
       </Card>
     </div>
   );

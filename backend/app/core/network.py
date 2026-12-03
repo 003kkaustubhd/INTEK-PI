@@ -14,7 +14,9 @@ ALLOWED_HOSTS: frozenset[str] = frozenset(
         "gmail.googleapis.com",  # Gmail import (M6B)
         "sheets.googleapis.com",  # Looker Studio via Sheets (M8A)
         "www.googleapis.com",  # Drive per-file scope used with Sheets (M8A)
-        "bigquery.googleapis.com",  # BigQuery export, deferred (M8A)
+        "bigquery.googleapis.com",  # BigQuery export (M8A)
+        "login.microsoftonline.com",  # Microsoft 365 OAuth PKCE (v1.1)
+        "graph.microsoft.com",  # Microsoft Graph Mail.Read (v1.1)
     }
 )
 
@@ -28,3 +30,13 @@ def check_egress(host: str, *, offline_mode: bool) -> None:
         raise EgressBlocked("Offline mode is on: all internet traffic is blocked.")
     if host.lower().rstrip(".") not in ALLOWED_HOSTS:
         raise EgressBlocked(f"Host not on the allow-list: {host}")
+
+
+def check_imap_egress(host: str, *, offline_mode: bool, configured_host: str | None) -> None:
+    """Allow outbound TLS IMAP only to the exact user-configured mail server when Offline mode is OFF."""
+    if offline_mode:
+        raise EgressBlocked("Offline mode is on: all internet traffic is blocked.")
+    clean = host.strip().lower().rstrip(".")
+    expected = (configured_host or "").strip().lower().rstrip(".")
+    if not clean or clean != expected:
+        raise EgressBlocked(f"IMAP host is not configured or does not match allow-list: {host}")

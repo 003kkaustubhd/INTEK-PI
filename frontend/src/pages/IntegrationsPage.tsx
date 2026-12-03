@@ -5,7 +5,7 @@ import { Button } from "@/components/common/Button";
 import { Card, CardTitle } from "@/components/common/Card";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { EmptyState, LoadingState, StatusPill } from "@/components/common/States";
-import { useBackendReady } from "@/hooks/useBackend";
+import { useAppSettings, useBackendReady } from "@/hooks/useBackend";
 import {
   approveExportRequest,
   connectGoogleExport,
@@ -20,16 +20,19 @@ import {
   rejectExportRequest,
   saveGoogleExportClientConfig,
   unpublishExportProfile,
+  updateSettings,
 } from "@/services/api";
 import { openExternalUrl } from "@/services/backend";
 import { toast } from "@/stores/toastStore";
 
 export function IntegrationsPage() {
   const { ready } = useBackendReady();
+  const appSettingsQ = useAppSettings();
   const qc = useQueryClient();
 
   const [showGoogleSetup, setShowGoogleSetup] = useState(false);
   const [clientJson, setClientJson] = useState("");
+  const [lookerTplDraft, setLookerTplDraft] = useState<string | null>(null);
   const [pName, setPName] = useState("");
   const [pDest, setPDest] = useState("looker_studio");
   const [pTarget, setPTarget] = useState("");
@@ -50,6 +53,16 @@ export function IntegrationsPage() {
     void qc.invalidateQueries({ queryKey: ["export-approvals"] });
     void qc.invalidateQueries({ queryKey: ["export-audit"] });
   };
+
+  const saveLookerTpl = useMutation({
+    mutationFn: (tplId: string) => updateSettings({ looker_template_id: tplId.trim() }),
+    onSuccess: (data) => {
+      qc.setQueryData(["settings"], data);
+      setLookerTplDraft(null);
+      toast.success("Looker Studio template ID saved");
+    },
+    onError: (e) => toast.error("Could not save template ID", e instanceof Error ? e.message : String(e)),
+  });
 
   const saveGoogleCfg = useMutation({
     mutationFn: saveGoogleExportClientConfig,
@@ -286,6 +299,25 @@ export function IntegrationsPage() {
             </div>
           </form>
         )}
+
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3 text-xs">
+          <span className="font-medium text-muted-foreground">Master Looker Studio Template ID (optional):</span>
+          <input
+            aria-label="Master Looker Studio Template ID"
+            value={lookerTplDraft ?? appSettingsQ.data?.looker_template_id ?? ""}
+            onChange={(e) => setLookerTplDraft(e.target.value)}
+            placeholder="Paste c.reportId UUID for 1-click styled reports"
+            className="h-7 min-w-[240px] flex-1 rounded border border-border bg-background px-2 font-mono text-xs"
+          />
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={lookerTplDraft === null || saveLookerTpl.isPending}
+            onClick={() => saveLookerTpl.mutate(lookerTplDraft ?? "")}
+          >
+            Save template ID
+          </Button>
+        </div>
       </Card>
 
       {/* Registered Destinations */}

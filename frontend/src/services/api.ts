@@ -22,6 +22,7 @@ export const SettingsSchema = z.object({
   record_job_history: z.boolean().default(true),
   reports_output_dir: z.string().default(""),
   onboarding_completed: z.boolean().default(true),
+  looker_template_id: z.string().default(""),
 });
 export type AppSettings = z.infer<typeof SettingsSchema>;
 
@@ -474,6 +475,7 @@ export const WatchedFolderSchema = z.object({
   include_patterns: z.array(z.string()),
   exclude_patterns: z.array(z.string()),
   copy_to_storage: z.boolean(),
+  ignore_existing_before: z.string().nullable().optional(),
   status: z.string(),
   last_error: z.string().nullable(),
   last_scanned_at: z.string().nullable(),
@@ -523,6 +525,7 @@ export const createWatchedFolder = (body: {
   include_patterns?: string[];
   exclude_patterns?: string[];
   copy_to_storage?: boolean;
+  watch_new_only?: boolean;
 }) => apiFetch("/watched-folders", WatchedFolderSchema, { method: "POST", body });
 
 export const updateWatchedFolder = (
@@ -1021,3 +1024,72 @@ export const deleteEverything = () =>
     { method: "DELETE", body: { confirm: "DELETE EVERYTHING" } },
   );
 export const fetchDiagnosticBundle = () => apiFetch("/privacy/diagnostics", z.record(z.string(), z.unknown()));
+
+// ---- Pluggable Email Sources (v1.1: Microsoft 365 + Read-Only IMAP) ------------------------
+export const EmailSourcesStatusSchema = z.object({
+  offline_mode: z.boolean(),
+  microsoft365: z.object({
+    provider: z.string(),
+    has_client_config: z.boolean(),
+    connected: z.boolean(),
+    account_email: z.string().nullable(),
+    tenant_id: z.string(),
+    offline_mode: z.boolean(),
+  }),
+  imap: z.object({
+    provider: z.string(),
+    connected: z.boolean(),
+    account_email: z.string().nullable(),
+    host: z.string().nullable(),
+    port: z.number(),
+    mailbox: z.string(),
+    offline_mode: z.boolean(),
+  }),
+});
+export type EmailSourcesStatus = z.infer<typeof EmailSourcesStatusSchema>;
+
+export const GenericEmailSearchSchema = z.object({
+  provider: z.string(),
+  messages: z.array(
+    z.object({
+      provider: z.string(),
+      message_id: z.string(),
+      sender: z.string(),
+      subject: z.string(),
+      received_at: z.string(),
+      snippet: z.string().default(""),
+      attachments: z.array(
+        z.object({
+          attachment_id: z.string(),
+          filename: z.string(),
+          mime_type: z.string(),
+          size_bytes: z.number(),
+          supported: z.boolean(),
+        }),
+      ),
+    }),
+  ),
+  next_page_token: z.string().nullable().optional(),
+});
+export type GenericEmailSearch = z.infer<typeof GenericEmailSearchSchema>;
+
+export const fetchEmailSourcesStatus = () => apiFetch("/email-sources/status", EmailSourcesStatusSchema);
+export const connectImapSource = (body: { host: string; port: number; email: string; app_password: string; mailbox?: string }) =>
+  apiFetch("/email-sources/imap/connect", z.record(z.string(), z.unknown()), { method: "POST", body });
+export const searchImapSource = (body: { sender?: string; subject?: string; max_results?: number }) =>
+  apiFetch("/email-sources/imap/search", GenericEmailSearchSchema, { method: "POST", body });
+export const downloadImapAttachments = (body: { targets: Record<string, string>[]; auto_ingest?: boolean }) =>
+  apiFetch("/email-sources/imap/download", z.array(z.record(z.string(), z.unknown())), { method: "POST", body });
+export const disconnectImapSource = () =>
+  apiFetch("/email-sources/imap/disconnect", z.record(z.string(), z.unknown()), { method: "POST" });
+
+export const saveMicrosoftConfig = (body: { client_id: string; tenant_id?: string }) =>
+  apiFetch("/email-sources/microsoft/config", z.record(z.string(), z.unknown()), { method: "POST", body });
+export const connectMicrosoftSource = () =>
+  apiFetch("/email-sources/microsoft/connect", z.record(z.string(), z.unknown()), { method: "POST" });
+export const searchMicrosoftSource = (body: { sender?: string; subject?: string; max_results?: number }) =>
+  apiFetch("/email-sources/microsoft/search", GenericEmailSearchSchema, { method: "POST", body });
+export const downloadMicrosoftAttachments = (body: { targets: Record<string, string>[]; auto_ingest?: boolean }) =>
+  apiFetch("/email-sources/microsoft/download", z.array(z.record(z.string(), z.unknown())), { method: "POST", body });
+export const disconnectMicrosoftSource = () =>
+  apiFetch("/email-sources/microsoft/disconnect", z.record(z.string(), z.unknown()), { method: "POST" });

@@ -55,6 +55,7 @@ export function WatchedFoldersPanel() {
   const [folderPath, setFolderPath] = useState("");
   const [recursive, setRecursive] = useState(true);
   const [copyToStorage, setCopyToStorage] = useState(false);
+  const [watchNewOnly, setWatchNewOnly] = useState(false);
   const [includePatterns, setIncludePatterns] = useState("");
   const [excludePatterns, setExcludePatterns] = useState("~$*, *.tmp, *.part, *.crdownload");
   const [statusFilter, setStatusFilter] = useState("");
@@ -184,6 +185,7 @@ export function WatchedFoldersPanel() {
       include_patterns: splitList(includePatterns),
       exclude_patterns: splitList(excludePatterns),
       copy_to_storage: copyToStorage,
+      watch_new_only: watchNewOnly,
     });
   }
 
@@ -273,6 +275,14 @@ export function WatchedFoldersPanel() {
                 onChange={(e) => setRecursive(e.target.checked)}
               />
               Watch subfolders (recursive)
+            </label>
+            <label className="flex items-center gap-1.5">
+              <input
+                type="checkbox"
+                checked={watchNewOnly}
+                onChange={(e) => setWatchNewOnly(e.target.checked)}
+              />
+              Watch new files only (ignore older files already in folder)
             </label>
             <label className="flex items-center gap-1.5">
               <input

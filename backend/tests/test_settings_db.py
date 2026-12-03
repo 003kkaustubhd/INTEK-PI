@@ -23,6 +23,7 @@ def test_settings_defaults(client):
         "record_job_history": True,
         "reports_output_dir": "",
         "onboarding_completed": False,
+        "looker_template_id": "",
     }
 
 

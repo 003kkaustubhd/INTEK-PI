@@ -8,6 +8,7 @@ import { WelcomeSetupModal } from "./WelcomeSetupModal";
 const mockFetchSettings = vi.fn();
 const mockUpdateSettings = vi.fn();
 const mockFetchStorage = vi.fn();
+const mockCreateWatchedFolder = vi.fn();
 
 vi.mock("@/services/backend", () => ({
   getBackendStatus: vi.fn().mockResolvedValue({ state: "ready" }),
@@ -16,13 +17,17 @@ vi.mock("@/services/backend", () => ({
 }));
 
 vi.mock("@tauri-apps/plugin-dialog", () => ({
-  open: vi.fn().mockResolvedValue("D:/HR/Custom Reports"),
+  open: vi
+    .fn()
+    .mockResolvedValueOnce("D:/HR/Custom Reports")
+    .mockResolvedValueOnce("D:/HR/KPI Drop"),
 }));
 
 vi.mock("@/services/api", () => ({
   fetchSettings: () => mockFetchSettings(),
   updateSettings: (patch: unknown) => mockUpdateSettings(patch),
   fetchStorageInventory: () => mockFetchStorage(),
+  createWatchedFolder: (body: unknown) => mockCreateWatchedFolder(body),
 }));
 
 describe("Sidebar collapse & WelcomeSetupModal", () => {
@@ -101,10 +106,26 @@ describe("Sidebar collapse & WelcomeSetupModal", () => {
     expect(await screen.findByText("Welcome to INTEK-PI")).toBeInTheDocument();
     expect(await screen.findByText("C:/Users/Test/Desktop/INTEK-PI Reports")).toBeInTheDocument();
 
+    // Hover tooltips exist in DOM for buttons
+    expect(
+      screen.getByText(/Pick any folder on your PC where Excel, PDF, CSV, and HTML reports will be saved/i),
+    ).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("button", { name: /Change folder/i }));
     expect(await screen.findByText("D:/HR/Custom Reports")).toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole("button", { name: /Choose folder/i }));
+    expect(await screen.findByText("D:/HR/KPI Drop")).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("button", { name: /Looks good, get started/i }));
+    await waitFor(() =>
+      expect(mockCreateWatchedFolder).toHaveBeenCalledWith({
+        path: "D:/HR/KPI Drop",
+        recursive: true,
+        watch_new_only: true,
+        include_patterns: [],
+      }),
+    );
     await waitFor(() =>
       expect(mockUpdateSettings).toHaveBeenCalledWith({
         onboarding_completed: true,

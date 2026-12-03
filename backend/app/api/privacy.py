@@ -241,9 +241,13 @@ def delete_everything(body: DeleteEverythingRequest, request: Request) -> dict[s
             except OSError:
                 pass
 
-    # Clear local OAuth credentials from OS keyring
+    # Clear local OAuth / IMAP credentials from OS keyring
     if hasattr(request.app.state, "gmail_store"):
         request.app.state.gmail_store.clear_all()
+    if hasattr(request.app.state, "ms365_source"):
+        request.app.state.ms365_source.clear_all()
+    if hasattr(request.app.state, "imap_source"):
+        request.app.state.imap_source.clear_all()
     if hasattr(request.app.state, "export_google_store"):
         request.app.state.export_google_store.clear_all()
 

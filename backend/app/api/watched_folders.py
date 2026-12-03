@@ -30,6 +30,7 @@ class WatchedFolderCreate(BaseModel):
     include_patterns: list[str] = Field(default_factory=list)
     exclude_patterns: list[str] = Field(default_factory=lambda: list(DEFAULT_EXCLUDE_PATTERNS))
     copy_to_storage: bool = False
+    watch_new_only: bool = False
 
 
 class WatchedFolderUpdate(BaseModel):
@@ -52,6 +53,7 @@ class WatchedFolderOut(BaseModel):
     include_patterns: list[str]
     exclude_patterns: list[str]
     copy_to_storage: bool
+    ignore_existing_before: str | None = None
     status: str
     last_error: str | None
     last_scanned_at: str | None
@@ -105,6 +107,7 @@ def _folder_out(f: WatchedFolder, files: list[WatchedFile]) -> WatchedFolderOut:
         include_patterns=json.loads(f.include_patterns_json),
         exclude_patterns=json.loads(f.exclude_patterns_json),
         copy_to_storage=bool(f.copy_to_storage),
+        ignore_existing_before=f.ignore_existing_before,
         status=f.status,
         last_error=f.last_error,
         last_scanned_at=f.last_scanned_at,
@@ -181,6 +184,7 @@ def create_watched_folder(body: WatchedFolderCreate, request: Request) -> Watche
             include_patterns_json=json.dumps([p.strip() for p in body.include_patterns if p.strip()]),
             exclude_patterns_json=json.dumps([p.strip() for p in body.exclude_patterns if p.strip()]),
             copy_to_storage=1 if body.copy_to_storage else 0,
+            ignore_existing_before=ts if body.watch_new_only else None,
             status="active" if body.enabled else "disabled",
             created_at=ts,
             updated_at=ts,

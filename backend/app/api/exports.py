@@ -357,6 +357,10 @@ def execute_export(body: ExecuteExportRequest, request: Request) -> dict[str, An
 
         prof = s.get(ExportProfile, body.profile_id) if body.profile_id is not None else None
         cfg = json.loads(prof.config_json) if prof else dict(body.config)
+        if dest.meta.id == "looker_studio" and not cfg.get("template_report_id"):
+            tpl_id = load_settings(s).looker_template_id.strip()
+            if tpl_id:
+                cfg["template_report_id"] = tpl_id
         tables = body.tables or (json.loads(prof.tables_json) if prof else None)
         excluded = body.excluded_fields or (json.loads(prof.excluded_fields_json) if prof else [])
         anon = body.anonymize_mode or (prof.anonymize_mode if prof else "none")

@@ -19,6 +19,7 @@ import {
   type GmailMessage,
 } from "@/services/api";
 import { toast } from "@/stores/toastStore";
+import { CompanyEmailPanel } from "./CompanyEmailPanel";
 
 function formatSize(n: number): string {
   if (n < 1024) return `${n} B`;
@@ -42,6 +43,7 @@ export function EmailManagerPage() {
   const { ready } = useBackendReady();
   const qc = useQueryClient();
 
+  const [providerTab, setProviderTab] = useState<"gmail" | "microsoft365" | "imap">("gmail");
   const [showClientSetup, setShowClientSetup] = useState(false);
   const [clientJson, setClientJson] = useState("");
 
@@ -220,6 +222,41 @@ export function EmailManagerPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
+      {/* Pluggable Email Provider Tabs (v1.1) */}
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-border pb-2" role="tablist" aria-label="Email providers">
+        <Button
+          role="tab"
+          aria-selected={providerTab === "gmail"}
+          size="sm"
+          variant={providerTab === "gmail" ? "default" : "ghost"}
+          onClick={() => setProviderTab("gmail")}
+        >
+          Gmail / Google Workspace
+        </Button>
+        <Button
+          role="tab"
+          aria-selected={providerTab === "microsoft365"}
+          size="sm"
+          variant={providerTab === "microsoft365" ? "default" : "ghost"}
+          onClick={() => setProviderTab("microsoft365")}
+        >
+          Microsoft 365 / Outlook
+        </Button>
+        <Button
+          role="tab"
+          aria-selected={providerTab === "imap"}
+          size="sm"
+          variant={providerTab === "imap" ? "default" : "ghost"}
+          onClick={() => setProviderTab("imap")}
+        >
+          Other Company Email (IMAP)
+        </Button>
+      </div>
+
+      {providerTab !== "gmail" ? (
+        <CompanyEmailPanel mode={providerTab} />
+      ) : (
+      <>
       {/* Connection Status & BYO OAuth Client Setup */}
       <Card data-testid="gmail-connection-card">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -576,6 +613,8 @@ export function EmailManagerPage() {
           </div>
         )}
       </Card>
+      </>
+      )}
     </div>
   );
 }

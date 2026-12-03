@@ -181,6 +181,7 @@ class WatchedFolder(Base):
     include_patterns_json: Mapped[str] = mapped_column(String, default="[]")
     exclude_patterns_json: Mapped[str] = mapped_column(String, default="[]")
     copy_to_storage: Mapped[int] = mapped_column(Integer, default=0)
+    ignore_existing_before: Mapped[str | None] = mapped_column(String, nullable=True)
     status: Mapped[str] = mapped_column(String, default="active")
     last_error: Mapped[str | None] = mapped_column(String, nullable=True)
     last_scanned_at: Mapped[str | None] = mapped_column(String, nullable=True)

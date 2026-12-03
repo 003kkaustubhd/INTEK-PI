@@ -17,6 +17,7 @@ from app.api import (
     analytics,
     automation,
     dashboards,
+    email_sources,
     exports,
     gmail,
     health,
@@ -34,6 +35,8 @@ from app.database.engine import create_db_engine, init_database
 from app.exporters.google_auth import GoogleExportCredentialStore
 from app.exporters.registry import create_default_registry
 from app.importers.watcher import FolderWatcherManager
+from app.integrations.email_sources.imap_source import ImapEmailSource
+from app.integrations.email_sources.microsoft_source import Microsoft365EmailSource
 from app.integrations.gmail.credentials import KeyringCredentialStore
 from app.integrations.gmail.service import GmailService
 from app.security.auth import require_token
@@ -53,6 +56,8 @@ def create_app(settings: Settings) -> FastAPI:
         app.state.session_factory = sessionmaker(engine, expire_on_commit=False)
         app.state.gmail_store = KeyringCredentialStore()
         app.state.gmail_service = GmailService(app.state.gmail_store)
+        app.state.ms365_source = Microsoft365EmailSource()
+        app.state.imap_source = ImapEmailSource()
         app.state.export_google_store = GoogleExportCredentialStore()
         app.state.export_registry = create_default_registry(app.state.export_google_store)
         watcher = FolderWatcherManager(app.state.session_factory, settings.data_dir)
@@ -113,6 +118,7 @@ def create_app(settings: Settings) -> FastAPI:
     app.include_router(dashboards.router, prefix="/api/v1", dependencies=protected)
     app.include_router(watched_folders.router, prefix="/api/v1", dependencies=protected)
     app.include_router(gmail.router, prefix="/api/v1", dependencies=protected)
+    app.include_router(email_sources.router, prefix="/api/v1", dependencies=protected)
     app.include_router(automation.router, prefix="/api/v1", dependencies=protected)
     app.include_router(exports.router, prefix="/api/v1", dependencies=protected)
     app.include_router(privacy.router, prefix="/api/v1", dependencies=protected)

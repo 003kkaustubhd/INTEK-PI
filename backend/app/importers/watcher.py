@@ -191,6 +191,15 @@ def scan_folder(
     include_pats = json.loads(folder.include_patterns_json)
     exclude_pats = json.loads(folder.exclude_patterns_json)
 
+    cutoff_ns: int | None = None
+    if folder.ignore_existing_before:
+        try:
+            from datetime import datetime
+
+            cutoff_ns = int(datetime.fromisoformat(folder.ignore_existing_before).timestamp() * 1_000_000_000)
+        except ValueError:
+            cutoff_ns = None
+
     try:
         disk_files = _iter_folder_files(folder_path, bool(folder.recursive))
     except OSError:
@@ -206,8 +215,16 @@ def scan_folder(
         if not matches_folder_rules(fpath, include_exts, include_pats, exclude_pats):
             continue
         pstr = str(fpath.resolve())
-        seen_paths.add(pstr)
         row = by_path.get(pstr)
+
+        if row is None and cutoff_ns is not None:
+            try:
+                if fpath.stat().st_mtime_ns < cutoff_ns:
+                    continue
+            except OSError:
+                continue
+
+        seen_paths.add(pstr)
 
         if row is not None and row.ignored:
             row.last_seen_at = ts

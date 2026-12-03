@@ -408,6 +408,13 @@ def _v8_export_destinations(conn: Connection) -> None:
     )
 
 
+def _v9_v1_1_watched_folder_cutoff(conn: Connection) -> None:
+    """v1.1: optional timestamp cutoff on watched_folders so users can watch new files only."""
+    cols = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(watched_folders)").fetchall()}
+    if "ignore_existing_before" not in cols:
+        conn.exec_driver_sql("ALTER TABLE watched_folders ADD COLUMN ignore_existing_before TEXT")
+
+
 MIGRATIONS: list[Callable[[Connection], None]] = [
     _v1_initial,
     _v2_imported_files,
@@ -417,6 +424,7 @@ MIGRATIONS: list[Callable[[Connection], None]] = [
     _v6_gmail_connector,
     _v7_automation,
     _v8_export_destinations,
+    _v9_v1_1_watched_folder_cutoff,
 ]
 LATEST_VERSION = len(MIGRATIONS)
 

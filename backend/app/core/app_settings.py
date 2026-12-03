@@ -31,6 +31,8 @@ class AppSettings(BaseModel):
     reports_output_dir: str = ""
     # First-run welcome setup completion flag.
     onboarding_completed: bool = False
+    # Optional Master Looker Studio template report ID (c.reportId for 1-click styled reports).
+    looker_template_id: str = ""
 
 
 class AppSettingsUpdate(BaseModel):
@@ -46,6 +48,7 @@ class AppSettingsUpdate(BaseModel):
     record_job_history: bool | None = None
     reports_output_dir: str | None = None
     onboarding_completed: bool | None = None
+    looker_template_id: str | None = None
 
 
 def now_iso() -> str:

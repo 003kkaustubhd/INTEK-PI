@@ -186,3 +186,15 @@ Versions are from `backend/uv.lock`; licenses read from the installed package me
 | apscheduler 3.11.3 | Separate-process background job scheduler (cron, interval, misfire coalescing) | MIT | Metadata (`uv.lock`) | On the GEMINI.md list (`Scheduling (M7): APScheduler 3.x`) |
 | tzlocal 5.4.5 | Transitive APScheduler timezone helper | MIT | Metadata (`uv.lock`) | Permissive |
 | tzdata 2026.6 | Transitive IANA timezone database for Windows | Apache-2.0 | Metadata (`uv.lock`) | Permissive |
+
+## 12. Added during M8A, M8B, M9 & v1.1 (Lockfile-Pinned Summary)
+
+- **M8A (Export Destinations):** Zero new dependencies added (reused `google-api-python-client` 2.202.0 for Sheets & BigQuery REST v2, stdlib `sqlite3`, `openpyxl` 3.1.5).
+- **M8B (Offline Mode & Privacy Hardening):** Zero new dependencies added (stdlib + OS `chmod`/`icacls`).
+- **M9 (Production Packaging):** Added **`pyinstaller 6.22.3`** (`dev` group only, build-time packaging tool, GPL-2.0 with commercial bundling exception — never redistributed). Generated full CycloneDX 1.5 SBOM in `docs/sbom.json` (**560 locked components** across `backend/uv.lock`, `frontend/package-lock.json`, and `src-tauri/Cargo.lock`).
+- **v1.1 (Microsoft 365 Graph + Read-Only IMAP + Welcome Setup + Watch New Files Only):** Zero new runtime dependencies added (Microsoft 365 uses stdlib `http.server`/`hashlib`/`secrets` + `requests 2.34.2`; Read-Only IMAP uses stdlib `imaplib` + `email`; tooltips use pure CSS/Tailwind).
+
+### Direct Locked Runtime Versions (Verified from Lockfiles / `docs/sbom.json`)
+- **Backend (`uv.lock`):** `fastapi 0.165.0` (MIT), `uvicorn 0.54.0` (BSD-3-Clause), `pydantic 2.14.4` (MIT), `sqlalchemy 2.1.9` (MIT), `openpyxl 3.1.5` (MIT), `python-calamine 0.9.1` (MIT), `python-docx 1.2.0` (MIT), `pdfplumber 0.11.11` (MIT), `pypdfium2 5.15.2` (Apache-2.0/BSD-3-Clause), `pytesseract 0.3.13` (Apache-2.0), `pillow 13.0.0` (MIT-CMU), `reportlab 5.1.2` (BSD), `watchdog 7.1.1` (Apache-2.0), `google-auth 2.63.1` (Apache-2.0), `google-auth-oauthlib 1.5.0` (Apache-2.0), `google-api-python-client 2.202.0` (Apache-2.0), `keyring 25.7.0` (MIT), `apscheduler 3.11.3` (MIT), `requests 2.34.2` (Apache-2.0).
+- **Frontend (`frontend/package-lock.json`):** `react`, `react-dom`, `react-router-dom`, `@tanstack/react-query`, `zustand`, `zod`, `lucide-react` (ISC), `plotly.js-cartesian-dist-min 4.3.1` (MIT), `@tauri-apps/api`, `@tauri-apps/plugin-dialog` (MIT/Apache-2.0).
+- **Desktop Shell (`src-tauri/Cargo.lock`):** `tauri 2.x`, `tauri-plugin-dialog 2.x`, `serde`, `serde_json`, `getrandom` (MIT/Apache-2.0).
