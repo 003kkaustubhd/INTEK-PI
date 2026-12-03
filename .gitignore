@@ -19,6 +19,7 @@ token*.json
 
 # Real or private data and reports
 *.sqlite
+!resources/sample_data/hr_export.sqlite
 *.sqlite3
 *.db
 data/
