@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -102,7 +102,7 @@ def _valid_creds() -> Credentials:
         client_id=SAMPLE_CLIENT_CONFIG["installed"]["client_id"],
         client_secret=SAMPLE_CLIENT_CONFIG["installed"]["client_secret"],
         scopes=list(GMAIL_SCOPES),
-        expiry=datetime.utcnow() + timedelta(hours=1),
+        expiry=datetime.now(UTC).replace(tzinfo=None) + timedelta(hours=1),
     )
 
 
@@ -164,7 +164,7 @@ def test_token_refresh_failure_marks_needs_reauth() -> None:
         client_id="cid",
         client_secret="csec",
         scopes=list(GMAIL_SCOPES),
-        expiry=datetime.utcnow() - timedelta(hours=2),
+        expiry=datetime.now(UTC).replace(tzinfo=None) - timedelta(hours=2),
     )
     store.save_token_bundle(expired, account_email="hr@example.com", needs_reauth=False)
 

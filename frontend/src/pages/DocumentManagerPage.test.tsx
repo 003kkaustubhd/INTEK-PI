@@ -46,6 +46,7 @@ const file = (over: Record<string, unknown> = {}) => ({
 
 function setup(initial: unknown[]) {
   let list = initial;
+  let nextId = 3;
   const posts: string[] = [];
   vi.stubGlobal(
     "fetch",
@@ -66,7 +67,7 @@ function setup(initial: unknown[]) {
           list = [r, ...list];
           return new Response(JSON.stringify(r));
         }
-        const f = file({ id: 3, display_name: "new.csv" });
+        const f = file({ id: nextId++, display_name: "new.csv" });
         list = [f, ...list];
         return new Response(JSON.stringify(f));
       }
