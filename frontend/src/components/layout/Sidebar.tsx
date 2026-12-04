@@ -86,7 +86,7 @@ export function Sidebar() {
       {!collapsed && (
         <div className="px-4 py-3 text-xs text-muted-foreground">
           <div>Local-first: your data stays on this PC.</div>
-          <div className="mt-0.5 font-mono text-[10px] opacity-75">INTEK-PI v0.1.0</div>
+          <div className="mt-0.5 font-mono text-[10px] opacity-75">INTEK-PI v1.1.1</div>
         </div>
       )}
     </nav>

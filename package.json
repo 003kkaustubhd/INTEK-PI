@@ -1,7 +1,7 @@
 {
   "name": "intek-pi",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.1.1",
   "description": "INTEK-PI monorepo root: runs the Tauri shell. UI lives in frontend/.",
   "scripts": {
     "tauri": "tauri",

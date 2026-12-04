@@ -1,6 +1,6 @@
 [package]
 name = "intek-pi"
-version = "0.1.0"
+version = "1.1.1"
 description = "INTEK-PI desktop shell"
 authors = ["INTEK-PI"]
 edition = "2024"

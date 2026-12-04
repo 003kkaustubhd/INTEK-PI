@@ -464,7 +464,7 @@ export function SettingsPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="font-medium text-foreground">
-                INTEK-PI v{health.data?.version ?? "0.1.0"}
+                INTEK-PI v{health.data?.version ?? "1.1.1"}
                 {health.data?.database ? ` · Schema v${health.data.database.schema_version}` : ""}
               </div>
               <div className="text-muted-foreground">
