@@ -1,6 +1,6 @@
 [project]
 name = "intek-pi-backend"
-version = "1.1.1"
+version = "1.1.2"
 description = "INTEK-PI local backend (FastAPI sidecar)"
 requires-python = ">=3.12,<3.13"
 dependencies = [
