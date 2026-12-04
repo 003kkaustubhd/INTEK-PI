@@ -23,6 +23,7 @@ export const SettingsSchema = z.object({
   reports_output_dir: z.string().default(""),
   onboarding_completed: z.boolean().default(true),
   looker_template_id: z.string().default(""),
+  check_updates_on_launch: z.boolean().default(true),
 });
 export type AppSettings = z.infer<typeof SettingsSchema>;
 
@@ -1093,3 +1094,36 @@ export const downloadMicrosoftAttachments = (body: { targets: Record<string, str
   apiFetch("/email-sources/microsoft/download", z.array(z.record(z.string(), z.unknown())), { method: "POST", body });
 export const disconnectMicrosoftSource = () =>
   apiFetch("/email-sources/microsoft/disconnect", z.record(z.string(), z.unknown()), { method: "POST" });
+
+// ---- In-App Updates (Check + SHA-256 Verified Download) ------------------------------------
+export const UpdateCheckSchema = z.object({
+  current_version: z.string(),
+  latest_version: z.string(),
+  tag_name: z.string(),
+  update_available: z.boolean(),
+  release_notes: z.string().default(""),
+  published_at: z.string().nullable().optional(),
+  asset_name: z.string().nullable().optional(),
+  asset_size_bytes: z.number().default(0),
+  asset_url: z.string().nullable().optional(),
+  checksums_url: z.string().nullable().optional(),
+});
+export type UpdateCheck = z.infer<typeof UpdateCheckSchema>;
+
+export const UpdateDownloadSchema = z.object({
+  installer_path: z.string(),
+  asset_name: z.string(),
+  size_bytes: z.number(),
+  sha256: z.string(),
+  verified: z.boolean(),
+  version: z.string(),
+});
+export type UpdateDownload = z.infer<typeof UpdateDownloadSchema>;
+
+export const checkForUpdates = () => apiFetch("/updates/check", UpdateCheckSchema);
+export const downloadVerifiedUpdate = (body: {
+  asset_name: string;
+  asset_url: string;
+  checksums_url: string;
+  version: string;
+}) => apiFetch("/updates/download", UpdateDownloadSchema, { method: "POST", body });

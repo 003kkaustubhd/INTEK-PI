@@ -1,13 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
-import { Download, FolderOpen, RotateCcw, ShieldCheck, Trash2 } from "lucide-react";
+import { Download, FolderOpen, RefreshCw, RotateCcw, ShieldCheck, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/common/Button";
 import { Card, CardTitle } from "@/components/common/Card";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { ErrorState, LoadingState } from "@/components/common/States";
+import { UpdateModal } from "@/components/layout/UpdateBanner";
 import { useAppSettings, useHealth } from "@/hooks/useBackend";
 import {
+  checkForUpdates,
   deleteAllLogs,
   deleteAllProcessed,
   deleteAllReports,
@@ -16,6 +18,7 @@ import {
   fetchDiagnosticBundle,
   fetchStorageInventory,
   updateSettings,
+  type UpdateCheck,
 } from "@/services/api";
 import { toast } from "@/stores/toastStore";
 import { useThemeStore, type ThemeMode } from "@/stores/themeStore";
@@ -40,6 +43,19 @@ export function SettingsPage() {
   const { mode, setMode } = useThemeStore();
   const [reportsDirDraft, setReportsDirDraft] = useState("");
   const [exportingDiag, setExportingDiag] = useState(false);
+  const [availableUpdate, setAvailableUpdate] = useState<UpdateCheck | null>(null);
+
+  const checkUpdateMut = useMutation({
+    mutationFn: checkForUpdates,
+    onSuccess: (res) => {
+      if (res.update_available) {
+        setAvailableUpdate(res);
+      } else {
+        toast.success("You're up to date", `INTEK-PI v${res.current_version} is the latest release.`);
+      }
+    },
+    onError: (e) => toast.error("Could not check for updates", e instanceof Error ? e.message : String(e)),
+  });
 
   async function handleExportDiagnostics() {
     setExportingDiag(true);
@@ -459,8 +475,8 @@ export function SettingsPage() {
       </Card>
 
       <Card>
-        <CardTitle>Support &amp; Diagnostics</CardTitle>
-        <div className="space-y-3 text-xs">
+        <CardTitle>Support &amp; Updates</CardTitle>
+        <div className="space-y-4 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="font-medium text-foreground">
@@ -468,19 +484,51 @@ export function SettingsPage() {
                 {health.data?.database ? ` · Schema v${health.data.database.schema_version}` : ""}
               </div>
               <div className="text-muted-foreground">
-                Manual updates only (no background auto-updater). Install a newer release over the current one to upgrade while keeping your data.
+                In-app SHA-256-verified updates (never installs silently; always blocked in Offline mode).
               </div>
             </div>
-            <Button variant="outline" size="sm" disabled={exportingDiag} onClick={() => void handleExportDiagnostics()}>
-              <Download className="h-3.5 w-3.5" />
-              Export diagnostic logs
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={Boolean(settings.data?.offline_mode) || checkUpdateMut.isPending}
+                onClick={() => checkUpdateMut.mutate()}
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${checkUpdateMut.isPending ? "animate-spin" : ""}`} />
+                {checkUpdateMut.isPending ? "Checking…" : "Check for updates"}
+              </Button>
+              <Button variant="outline" size="sm" disabled={exportingDiag} onClick={() => void handleExportDiagnostics()}>
+                <Download className="h-3.5 w-3.5" />
+                Export diagnostic logs
+              </Button>
+            </div>
           </div>
+
+          {settings.data && (
+            <label className="flex cursor-pointer items-start gap-2.5 border-t border-border pt-3">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-4 w-4 accent-[var(--primary)]"
+                checked={settings.data.check_updates_on_launch}
+                disabled={save.isPending}
+                onChange={(e) => save.mutate({ check_updates_on_launch: e.target.checked })}
+              />
+              <span>
+                <span className="block font-medium text-foreground">Check for new releases on launch</span>
+                <span className="block text-muted-foreground">
+                  Shows an in-app notification banner when a newer release is available. Automatically skipped when Offline mode is ON.
+                </span>
+              </span>
+            </label>
+          )}
+
           <p className="text-[11px] text-muted-foreground">
             Diagnostic bundles automatically strip employee names, email addresses, OS usernames in paths, and API tokens.
           </p>
         </div>
       </Card>
+
+      {availableUpdate && <UpdateModal update={availableUpdate} onClose={() => setAvailableUpdate(null)} />}
 
       <Card>
         <CardTitle>Interface preferences</CardTitle>

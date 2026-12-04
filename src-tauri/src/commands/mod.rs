@@ -142,3 +142,50 @@ pub fn open_report_file(app: AppHandle, path: String, dir: State<'_, DataDir>) -
     }
     Ok(())
 }
+
+/// Launch a SHA-256-verified update installer stored strictly inside `<app_data>/updates/`
+/// and exit INTEK-PI gracefully so the installer can upgrade in place without file locks.
+#[tauri::command]
+pub fn launch_verified_installer(app: AppHandle, path: String, dir: State<'_, DataDir>) -> Result<(), String> {
+    let updates_root = dir
+        .0
+        .join("updates")
+        .canonicalize()
+        .map_err(|_| "Updates directory does not exist.".to_string())?;
+    let target = PathBuf::from(&path)
+        .canonicalize()
+        .map_err(|_| "Downloaded installer not found on disk.".to_string())?;
+    if !target.starts_with(&updates_root) || !target.is_file() {
+        return Err("Refused: installer must be inside INTEK-PI's verified updates folder.".to_string());
+    }
+    let ext = target.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+    #[cfg(target_os = "windows")]
+    {
+        if !matches!(ext.as_str(), "exe" | "msi") {
+            return Err("Refused: only .exe or .msi installers can be launched on Windows.".to_string());
+        }
+        if ext == "msi" {
+            Command::new("msiexec")
+                .args(["/i", &target.to_string_lossy()])
+                .spawn()
+                .map_err(|e| format!("Could not launch MSI installer: {e}"))?;
+        } else {
+            Command::new(&target)
+                .spawn()
+                .map_err(|e| format!("Could not launch installer: {e}"))?;
+        }
+        crate::logger::info("update_installer_launched", "exiting for in-place upgrade");
+        app.exit(0);
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        if !matches!(ext.as_str(), "deb" | "appimage") {
+            return Err("Refused: only .deb or .AppImage installers can be opened on Linux.".to_string());
+        }
+        Command::new("xdg-open")
+            .arg(&target)
+            .spawn()
+            .map_err(|e| format!("Could not open installer: {e}"))?;
+    }
+    Ok(())
+}

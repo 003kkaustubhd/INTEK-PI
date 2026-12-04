@@ -17,6 +17,10 @@ ALLOWED_HOSTS: frozenset[str] = frozenset(
         "bigquery.googleapis.com",  # BigQuery export (M8A)
         "login.microsoftonline.com",  # Microsoft 365 OAuth PKCE (v1.1)
         "graph.microsoft.com",  # Microsoft Graph Mail.Read (v1.1)
+        "api.github.com",  # In-app release check (owner-approved exception)
+        "github.com",  # SHA-256-verified release installer download
+        "objects.githubusercontent.com",  # GitHub release asset CDN redirect
+        "release-assets.githubusercontent.com",  # GitHub release asset CDN redirect
     }
 )
 

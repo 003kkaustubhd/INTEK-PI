@@ -24,6 +24,7 @@ def test_settings_defaults(client):
         "reports_output_dir": "",
         "onboarding_completed": False,
         "looker_template_id": "",
+        "check_updates_on_launch": True,
     }
 
 

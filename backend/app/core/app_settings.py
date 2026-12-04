@@ -33,6 +33,8 @@ class AppSettings(BaseModel):
     onboarding_completed: bool = False
     # Optional Master Looker Studio template report ID (c.reportId for 1-click styled reports).
     looker_template_id: str = ""
+    # In-app update check on launch (always blocked when offline_mode is ON).
+    check_updates_on_launch: bool = True
 
 
 class AppSettingsUpdate(BaseModel):
@@ -49,6 +51,7 @@ class AppSettingsUpdate(BaseModel):
     reports_output_dir: str | None = None
     onboarding_completed: bool | None = None
     looker_template_id: str | None = None
+    check_updates_on_launch: bool | None = None
 
 
 def now_iso() -> str:

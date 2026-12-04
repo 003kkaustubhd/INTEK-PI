@@ -27,6 +27,7 @@ from app.api import (
     processing,
     reports,
     settings as settings_api,
+    updates,
     watched_folders,
 )
 from app.core.app_settings import log_activity
@@ -122,4 +123,5 @@ def create_app(settings: Settings) -> FastAPI:
     app.include_router(automation.router, prefix="/api/v1", dependencies=protected)
     app.include_router(exports.router, prefix="/api/v1", dependencies=protected)
     app.include_router(privacy.router, prefix="/api/v1", dependencies=protected)
+    app.include_router(updates.router, prefix="/api/v1", dependencies=protected)
     return app

@@ -53,6 +53,11 @@ export async function openExternalUrl(url: string): Promise<void> {
   }
 }
 
+export async function launchVerifiedInstaller(path: string): Promise<void> {
+  if (!isTauri()) return;
+  await invoke("launch_verified_installer", { path });
+}
+
 let cached: Extract<BackendStatus, { state: "ready" }> | null = null;
 
 async function connection() {

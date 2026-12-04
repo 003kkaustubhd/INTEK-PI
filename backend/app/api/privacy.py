@@ -227,7 +227,7 @@ def delete_everything(body: DeleteEverythingRequest, request: Request) -> dict[s
 
     # Clear all derived directories inside app-data & the reports folder (never touches user's original folders!)
     files_removed = 0
-    for sub in ("reports", "gmail_attachments", "bi_exports", "storage", "tmp"):
+    for sub in ("reports", "gmail_attachments", "bi_exports", "storage", "tmp", "updates"):
         files_removed += _clear_dir_contents(data_dir / sub)
     if active_reports_dir.resolve() != (data_dir / "reports").resolve():
         files_removed += _clear_dir_contents(active_reports_dir)

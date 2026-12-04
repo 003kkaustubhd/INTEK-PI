@@ -4,6 +4,7 @@ import { Toaster } from "@/components/common/Toaster";
 import { BackendGate } from "./BackendGate";
 import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
+import { UpdateBanner } from "./UpdateBanner";
 import { WelcomeSetupModal } from "./WelcomeSetupModal";
 
 export function AppShell() {
@@ -13,6 +14,7 @@ export function AppShell() {
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <Header />
+          <UpdateBanner />
           <main className="flex-1 overflow-y-auto p-6">
             <BackendGate>
               <Outlet />
