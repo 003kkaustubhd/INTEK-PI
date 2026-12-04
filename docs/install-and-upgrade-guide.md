@@ -29,6 +29,7 @@ Never commit certificates, private keys, or passwords to Git. Configure these **
 | `WINDOWS_CERTIFICATE_PASSWORD` | Windows | Passphrase for the `.pfx` certificate |
 | `GPG_PRIVATE_KEY` | Linux | ASCII-armored GPG private key for signing `SHA256SUMS-linux.txt` |
 | `GPG_PASSPHRASE` | Linux | Passphrase for the GPG key |
+| `GOOGLE_OAUTH_CLIENT_JSON` | Windows & Linux | Optional Google Desktop OAuth client JSON bundled into sidecars at release time so end users get 1-click **Sign in with Google** with zero JSON setup |
 
 ### Windows Certificate Options & Cost Implications
 - **OV (Organization Validation) Code Signing (DigiCert / Sectigo / SSL.com):** ~\$200–\$450/year (hardware token or cloud HSM required since June 2023 CA/B Forum rules). Builds SmartScreen reputation over time.

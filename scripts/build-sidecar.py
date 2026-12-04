@@ -20,6 +20,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 BACKEND_DIR = REPO_ROOT / "backend"
 BINARIES_DIR = REPO_ROOT / "src-tauri" / "binaries"
 PLOTLY_BUNDLE = REPO_ROOT / "resources" / "templates" / "plotly-cartesian.min.js"
+GOOGLE_OAUTH_BUNDLE = REPO_ROOT / "resources" / "config" / "google_oauth_client.json"
 
 
 def detect_target_triple() -> str:
@@ -84,6 +85,8 @@ def _build_one(name: str, entry: Path, target_triple: str, work_dir: Path, dist_
     ]
     if PLOTLY_BUNDLE.is_file():
         cmd.extend(["--add-data", f"{PLOTLY_BUNDLE}{sep}resources/templates"])
+    if GOOGLE_OAUTH_BUNDLE.is_file():
+        cmd.extend(["--add-data", f"{GOOGLE_OAUTH_BUNDLE}{sep}resources/config"])
 
     cmd.append(str(entry))
     print(f"[build-sidecar] Building {name} for {target_triple}...")
